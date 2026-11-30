@@ -1,0 +1,132 @@
+{
+  "name": "SmartBite",
+  "description": "Campus canteen order and queue management app for students and counter vendors, optimized for mobile browser first and responsive desktop dashboard.",
+  "build_now": "Deliver the end-to-end canteen ordering workflow: student stall discovery with live wait times, menu selection with instant cart, ASAP or scheduled pickup slot, simulated demo payment, digital token A-128 and pickup QR generation, plus vendor queue management to accept, prepare, and verify tokens.",
+  "tokens": {
+    "colors": {
+      "primary": "#b43403",
+      "on-primary": "#ffffff",
+      "primary-container": "#ffedea",
+      "on-primary-container": "#7c1d00",
+      "background": "#fbfbfb",
+      "surface": "#ffffff",
+      "surface-container": "#f3f4f6",
+      "on-surface": "#111827",
+      "on-surface-variant": "#4b5563",
+      "outline": "#9ca3af",
+      "outline-variant": "#e5e7eb",
+      "error": "#b91c1c",
+      "on-error": "#ffffff",
+      "error-container": "#fef2f2",
+      "on-error-container": "#7f1d1d",
+      "success-container": "#ecfdf5",
+      "on-success-container": "#065f46",
+      "warning-container": "#fffbeb",
+      "on-warning-container": "#92400e",
+      "info-container": "#eff6ff",
+      "on-info-container": "#1e40af",
+      "chart-1": "#b43403",
+      "chart-2": "#0d9488",
+      "chart-3": "#d97706",
+      "chart-4": "#4f46e5"
+    },
+    "typography": {
+      "headline-lg": {"fontFamily": "Plus Jakarta Sans", "fontSize": "24px", "fontWeight": 600, "lineHeight": 1.25},
+      "headline-md": {"fontFamily": "Plus Jakarta Sans", "fontSize": "18px", "fontWeight": 600, "lineHeight": 1.35},
+      "body-md": {"fontFamily": "Plus Jakarta Sans", "fontSize": "14px", "fontWeight": 400, "lineHeight": 1.5},
+      "label-lg": {"fontFamily": "Plus Jakarta Sans", "fontSize": "14px", "fontWeight": 500, "lineHeight": 1.4},
+      "label-md": {"fontFamily": "Plus Jakarta Sans", "fontSize": "12px", "fontWeight": 500, "lineHeight": 1.4},
+      "number-lg": {"fontFamily": "Plus Jakarta Sans", "fontSize": "28px", "fontWeight": 600, "lineHeight": 1.2, "fontFeature": "tnum"},
+      "body-lg": {"fontFamily": "Plus Jakarta Sans", "fontSize": "16px", "fontWeight": 400, "lineHeight": 1.6},
+      "display-lg": {"fontFamily": "Plus Jakarta Sans", "fontSize": "36px", "fontWeight": 700, "lineHeight": 1.15}
+    },
+    "rounded": {
+      "sm": "4px",
+      "md": "8px",
+      "lg": "12px",
+      "full": "9999px"
+    },
+    "spacing": {
+      "base": "4px",
+      "sm": "8px",
+      "md": "16px",
+      "lg": "24px",
+      "xl": "32px",
+      "control": "40px",
+      "row": "48px",
+      "content-max": "1280px"
+    },
+    "components": {
+      "button-primary": {"backgroundColor": "{colors.primary}", "textColor": "{colors.on-primary}", "rounded": "{rounded.md}", "height": "{spacing.control}"},
+      "button-secondary": {"backgroundColor": "{colors.surface}", "textColor": "{colors.on-surface}", "rounded": "{rounded.md}", "height": "{spacing.control}"},
+      "input": {"backgroundColor": "{colors.surface}", "textColor": "{colors.on-surface}", "rounded": "{rounded.md}", "height": "{spacing.control}"},
+      "nav-item-active": {"backgroundColor": "{colors.primary-container}", "textColor": "{colors.on-primary-container}", "rounded": "{rounded.md}"},
+      "table-header": {"backgroundColor": "{colors.surface-container}", "textColor": "{colors.on-surface-variant}", "height": "40px"},
+      "table-row": {"backgroundColor": "{colors.surface}", "textColor": "{colors.on-surface}", "height": "{spacing.row}"},
+      "badge-status": {"backgroundColor": "{colors.success-container}", "textColor": "{colors.on-success-container}", "rounded": "{rounded.full}"}
+    }
+  },
+  "guidelines": {
+    "overview": [
+      "Category: food service & campus logistics; sub-category: university canteen queue and token ordering system.",
+      "Users and usage: students ordering during tight 10-15 minute class intervals on smartphones, and counter vendors managing rush-hour tickets standing at kitchen touchscreens or POS tablets.",
+      "What suits it: mobile-first responsive viewport, bottom navigation bar on mobile for students, large 44px tap targets, prominent digital token display, high-contrast order status badges, dense keyboard/touch vendor kitchen queue, and zero ambiguity.",
+      "Concept: The Digital Cafeteria Token Slip: high-clarity tokens (e.g. A-128), counter assignment callouts, and clean kitchen ticket cards with countdowns. Brand moment: crisp campus badge header with warm terracotta spice primary hue and fast-action slot scheduler.",
+      "User choices: modern-clean, polished, professional, accessible, responsive, strong typography, clear hierarchy, restrained colors, demo payments clearly labelled, Indian Rupee currency (₹), Campus Central Café Counter 03 reference.",
+      "This design is deliberate: its fonts, colours, flat surfaces, spacing and calm motion take precedence over generic visual defaults."
+    ],
+    "colors": [
+      "Warm terracotta spice (#b43403, Amber/Orange-Rust 700) reflecting wholesome campus hot meals and fresh brews, grounded with crisp neutral slate greys (#fbfbfb background, #ffffff surface, #111827 text).",
+      "The primary marks the main action, the selected item, links and focus; everything else stays neutral.",
+      "Statuses: Placed/Incoming mapped to info (#eff6ff), Preparing/Cooking mapped to warning (#fffbeb), Ready for Pickup mapped to success (#ecfdf5), Collected/Completed mapped to surface-container neutral, Rejected/Cancelled mapped to error (#fef2f2). Each shows its status pill with dot indicator."
+    ],
+    "typography": [
+      "Plus Jakarta Sans from Google Fonts at 400, 500 and 600 for all work screens: clean geometric humanist sans-serif with excellent legibility on mobile screens under glare and tabular numbers for quick price/token scanning.",
+      "Labels 12px in on-surface-variant, the smallest size used. Amounts, counts, times and prices in tabular figures, upright and right-aligned in tables; IDs and codes left-aligned. Sentence case."
+    ],
+    "layout": [
+      "Navigation: for students, sticky bottom bar with 4 tabs (Canteens, My Orders, Token/Active, Alerts) plus header role-switcher toggle; for vendor, sidebar on desktop/tablet and top bar tab switcher on mobile (Live Queue, Incoming Orders, Menu & Stock, Token Scanner, Reports).",
+      "Content up to 1280px with 16px mobile gutters and 24px desktop gutters; each page header has its title on the left and primary action on the right; 4px spacing grid, 48px table rows, 16px card padding.",
+      "Breakpoints: desktop from 1024px; tablet 768 to 1023px; phone below 768px with sticky bottom bar, sticky bottom checkout bar on menu, full-width modal token pass, 44px touch targets and no sideways scroll."
+    ],
+    "elevation_and_depth": [
+      "Flat: cards and tables have a 1px outline-variant border; one soft shadow only for menus, popovers and dialogs."
+    ],
+    "shapes": [
+      "8px corners on buttons, inputs and cards; 12px on dialogs; fully round for pills and avatars."
+    ],
+    "components": [
+      "States: hover tints the surface, focus shows a 2px primary ring, disabled is dimmed, and a working button shows a spinner.",
+      "Names (people, clients, products, records) show in full and wrap to two lines; IDs, codes, dates, phone numbers and amounts stay on one line in a column wide enough for them.",
+      "Tables: numbers and their header share one right edge; the header row spans the table and stays visible while scrolling; 1px row dividers; most urgent first.",
+      "Status pills fit their word on one line rather than a fixed width.",
+      "Inputs have a visible label above; search fields leave room for their icon; errors sit under the field and keep what was typed.",
+      "Filter bars hold search and up to two controls in one row; other filters sit in a Filters panel with removable chips.",
+      "Key numbers: one bordered row, label above the value, no icon circles or sparklines.",
+      "Charts: bars from zero, one series in the primary, up to six labels, none overlapping.",
+      "Icons from one line-icon set (Lucide); on work screens, images only from the user or canteen item photos, otherwise initials. Motion: 150ms colour and opacity changes on hover and focus; nothing moves on its own.",
+      "Signature: 1. Digital Pickup Token Card (prominent monospace token 'A-128', QR code visual, live countdown timer, and counter badge 'Counter 03 - Campus Central Café'). 2. Live Crowd & Wait-Time Gauge pill with label 'Estimated: 8-12m (source: 4 orders ahead)'. 3. Vendor Kitchen Ticket with instant bump-status button ('Accept', 'Start Prep', 'Mark Ready', 'Verify & Handover')."
+    ],
+    "dos_and_donts": [
+      "Do: mobile-first layout with smooth toggle between Student and Vendor viewports; clear label on demo simulations for UPI/card and simulated QR scanner; fast search and diet filters (Veg, Non-Veg, Beverages); instant item counter (+ / -) in cart drawer; instant delay announcement banner (+5m / +10m).",
+      "Don't: cream or beige pages, gradients, glass or blur, small uppercase labels above headings, 01/02/03 section numbers, monospace labels, coloured card-edge stripes, cards inside cards, italic or serif numbers, emoji icons."
+    ]
+  },
+  "screens": [
+    "In build order; screen 1 is what the main user sees after signing in.",
+    "1. `/stalls` Campus Canteen Hub (Student Home): students browsing active stalls; answers 'Where is the shortest wait and what can I pick up between classes?'; stall cards with live wait badge, crowd meter, counter number, menu highlights; main action 'Order from Counter 03'.",
+    "2. `/stalls/:id` Stall Menu & Instant Cart: students choosing items; answers 'What food is available right now and when will it be ready?'; categorized menu cards, veg/non-veg tags, sold-out toggles, slot selector (ASAP vs Scheduled 15-min slot), floating cart bar; main action 'Proceed to Pickup Slot'.",
+    "3. `/checkout` Order Review & Simulated Demo Pay: students finalizing orders; answers 'How will I pay and receive my food?'; item breakdown, pickup slot selection, simulated payment selector (UPI QR, Campus Card, Cash at Counter), order notes; main action 'Confirm & Generate Token'.",
+    "4. `/orders/:id` Live Order Tracker & Digital Token: students collecting order; answers 'Is token A-128 ready and which counter do I visit?'; large A-128 token badge, scannable QR placeholder, step-by-step preparation progress, simulated live vendor delay notice; main action 'View Pickup Directions'.",
+    "5. `/vendor/queue` Vendor Kitchen Live Queue & KDS: counter staff preparing orders; answers 'Which tickets are urgent and what needs cooking next?'; Kanban columns (New Incoming Orders with Accept/Reject reason, In Preparation with delay bump, Ready for Handover with token verify & collect input); main action 'Mark Order Ready'.",
+    "6. `/vendor/inventory` Menu & Inventory Management: stall manager updating stock; answers 'What items are sold out or low on prep?'; item listing with quick stock switch (toggle Cold Coffee available/sold out), price editing, daily rush-hour delay broadcaster; main action 'Save Stock Changes'."
+  ],
+  "first_run": [
+    "Demo data: Campus Central Café (Counter 03, wait time 8-12 mins, crowd level moderate); Stalls: Campus Central Café, South Tiffin Hut, Chai & Bites, Greens & Grills; Menu items: Veg Sandwich ₹60 (Available), Masala Dosa ₹80 (Available), Paneer Rice Bowl ₹120 (Available), Cold Coffee ₹70 (Sold Out toggleable); Active Order Token: A-128 for student Rahul Verma with Masala Dosa x1, Veg Sandwich x1 (Total ₹140); Vendor daily revenue: ₹14,820 with 84 completed orders and 4 active in queue.",
+    "The sign-in page shows the SmartBite campus brand moment, quick role switch (Student / Vendor demo access), and standard email/password input."
+  ],
+  "customer_pages": [
+    "Students discover campus stalls, check real-time counter rush, select items, reserve pickup slots and track live token status without standing in physical queues.",
+    "Trust from checkable facts: Counter 03 Campus Central Café, verified prep time formula, campus food-safety badge, instant refund guarantee on rejected orders, and clear counter pickup guidance."
+  ]
+}

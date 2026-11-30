@@ -1,0 +1,84 @@
+import { useEffect, useRef } from "react";
+import { Link, NavLink, Outlet } from "react-router-dom";
+import { UserButton } from "@clerk/react";
+import { Bell, ChefHat, ReceiptText, Store, Ticket } from "lucide-react";
+import { toast } from "sonner";
+import { useOrders } from "@/store/OrderStore";
+import { isVendorRole, useMe } from "@/store/MeContext";
+import { ACTIVE, isMine } from "@/lib/orders";
+import { DemoTag } from "@/components/common";
+import { cn } from "@/lib/utils";
+
+export const Logo = ({ to = "/" }) => (
+  <Link to={to} className="flex items-center gap-2" data-testid="brand-logo">
+    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-white"><ChefHat className="h-5 w-5" aria-hidden /></span>
+    <span className="text-lg font-bold tracking-tight">SmartBite</span>
+  </Link>
+);
+
+// Toast whenever a new unread notification for this viewer appears (demo live notifications).
+export function useNotificationToasts(viewer) {
+  const { state } = useOrders();
+  const mine = state.notifications.filter((n) => isMine(n, viewer));
+  const seen = useRef(null);
+  const latest = mine[0]?.id;
+  useEffect(() => {
+    if (seen.current && latest && latest !== seen.current) {
+      const n = mine[0];
+      toast(n.title, { description: `${n.body}  · Demo notification` });
+    }
+    seen.current = latest || "none";
+  }, [latest]); // eslint-disable-line react-hooks/exhaustive-deps
+  return mine.filter((n) => !n.read).length;
+}
+
+export default function StudentShell() {
+  const me = useMe();
+  const { state } = useOrders();
+  const unread = useNotificationToasts({ audience: "student", userId: me.userId });
+  const active = state.orders.find((o) => o.userId === me.userId && ACTIVE.includes(o.status));
+  const tabs = [
+    { to: "/stalls", label: "Stalls", icon: Store, id: "stalls" },
+    { to: active ? `/orders/${active.id}` : "/orders", label: "Token", icon: Ticket, id: "token", badge: active ? "•" : null },
+    { to: "/orders", label: "Orders", icon: ReceiptText, id: "orders", end: true },
+    { to: "/alerts", label: "Alerts", icon: Bell, id: "alerts", badge: unread || null },
+  ];
+  return (
+    <div className="min-h-screen pb-20 md:pb-0">
+      <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Logo to="/stalls" />
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Student">
+            {tabs.map((t) => (
+              <NavLink key={t.id} to={t.to} end={t.end} data-testid={`nav-${t.id}`}
+                className={({ isActive }) => cn("relative rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 hover:bg-secondary", isActive && t.id !== "token" ? "bg-brand-soft text-brand-ink" : "text-muted-foreground")}>
+                {t.label}
+                {t.badge && <span className="ml-1.5 rounded-full bg-brand px-1.5 text-[10px] font-semibold text-white">{t.badge}</span>}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="flex items-center gap-3">
+            {isVendorRole(me.role) && (
+              <Link to="/vendor" className="hidden rounded-md border px-3 py-1.5 text-xs font-semibold hover:bg-secondary sm:inline-block" data-testid="switch-to-vendor">Vendor console</Link>
+            )}
+            <UserButton />
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <Outlet />
+      </main>
+      <footer className="mx-auto hidden max-w-6xl px-6 pb-8 md:block"><DemoTag>Payments, QR and notifications are simulated in this demo</DemoTag></footer>
+      <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t bg-white md:hidden" aria-label="Student mobile">
+        {tabs.map((t) => (
+          <NavLink key={t.id} to={t.to} end={t.end} data-testid={`mobile-nav-${t.id}`}
+            className={({ isActive }) => cn("relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium", isActive ? "text-brand" : "text-muted-foreground")}>
+            <t.icon className="h-5 w-5" aria-hidden />
+            {t.label}
+            {t.badge && <span className="absolute right-[28%] top-2 min-w-4 rounded-full bg-brand px-1 text-center text-[10px] font-semibold text-white">{t.badge}</span>}
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}

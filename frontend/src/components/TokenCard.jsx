@@ -1,0 +1,50 @@
+import { QRCodeSVG } from "qrcode.react";
+import { MapPin } from "lucide-react";
+import { DemoTag, StatusPill } from "@/components/common";
+import { minsUntil, timeOf } from "@/lib/format";
+import { useNow } from "@/lib/useNow";
+
+export function TokenCard({ order, stall }) {
+  useNow(15000);
+  const left = minsUntil(order.etaAt);
+  const eta = order.status === "ready" ? "Ready now" : order.status === "collected" ? "Collected" : order.status === "rejected" ? "—" : left > 0 ? `~${left} min` : "Any moment";
+  return (
+    <div className="overflow-hidden rounded-xl border bg-card" data-testid="token-card">
+      <div className="flex items-start justify-between gap-3 border-b px-5 py-4">
+        <div>
+          <p className="text-xs font-medium text-muted-foreground">Pickup token</p>
+          <p className="font-token text-5xl font-bold leading-none tracking-tight text-foreground sm:text-6xl" data-testid="token-value">{order.token}</p>
+        </div>
+        <StatusPill status={order.status} data-testid="token-status" />
+      </div>
+      <div className="grid gap-5 px-5 py-5 sm:grid-cols-[auto_1fr] sm:items-center">
+        <div className="relative mx-auto w-fit rounded-lg border bg-white p-3" data-testid="token-qr">
+          <QRCodeSVG value={JSON.stringify({ t: order.token, o: order.id })} size={132} level="M" fgColor="#111827" />
+          <DemoTag className="absolute -bottom-2.5 left-1/2 -translate-x-1/2">QR placeholder</DemoTag>
+        </div>
+        <dl className="grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <dt className="text-xs text-muted-foreground">Counter</dt>
+            <dd className="font-semibold">{stall.counter}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Estimated</dt>
+            <dd className="font-semibold tnum" data-testid="token-eta">{eta}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Pickup</dt>
+            <dd className="font-semibold tnum">{order.slot.type === "asap" ? "ASAP" : timeOf(order.slot.time)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Payment</dt>
+            <dd className="font-semibold capitalize">{order.payment.status}</dd>
+          </div>
+          <div className="col-span-2 flex items-start gap-1.5 text-xs text-muted-foreground">
+            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            {stall.name} · {stall.location}
+          </div>
+        </dl>
+      </div>
+    </div>
+  );
+}
