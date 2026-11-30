@@ -1,6 +1,6 @@
-"""Emergent-managed Clerk auth, inert until CLERK_PUBLISHABLE_KEY/CLERK_SECRET_KEY
-are set: /api/clerk/config for the frontend, the /api/__clerk production relay
-(zero DNS per app), and the require_user dependency for protected routes."""
+"""Clerk authentication helpers: /api/clerk/config for the frontend,
+optional /api/__clerk production proxy (when ENABLE_CLERK_PROXY=true),
+and the require_user dependency for protected routes."""
 
 import os
 from functools import lru_cache
@@ -55,21 +55,24 @@ def _client_ip(request: Request) -> str:
 def clerk_config():
     """What the frontend needs to start Clerk (the publishable key is public)."""
     key = _publishable_key()
+    proxy_url = os.environ.get("CLERK_PROXY_URL", "").strip()
+    if not proxy_url and _is_production() and os.environ.get("ENABLE_CLERK_PROXY", "").lower() == "true":
+        proxy_url = PROXY_PATH
     return {
         "enabled": bool(key and _secret_key()),
         "publishable_key": key,
-        "proxy_url": PROXY_PATH if _is_production() else "",
+        "proxy_url": proxy_url,
     }
 
 
 @clerk_router.api_route("/__clerk/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
 async def clerk_proxy(path: str, request: Request):
-    """Relay Clerk's Frontend API through this app's own domain."""
-    if not _is_production():
+    """Relay Clerk's Frontend API when ENABLE_CLERK_PROXY=true."""
+    if not (_is_production() and os.environ.get("ENABLE_CLERK_PROXY", "").lower() == "true"):
         raise HTTPException(status_code=404)
     host = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
     headers = {k: v for k, v in request.headers.items() if k.lower() not in _HOP_HEADERS}
-    headers["Clerk-Proxy-Url"] = f"https://{host.split(',')[0].strip()}{PROXY_PATH}"
+    headers["Clerk-Proxy-Url"] = os.environ.get("CLERK_PROXY_URL", "").strip() or f"https://{host.split(',')[0].strip()}{PROXY_PATH}"
     headers["Clerk-Secret-Key"] = _secret_key()
     headers["X-Forwarded-For"] = _client_ip(request)
     headers["Accept-Encoding"] = "gzip"  # requests cannot decode brotli
@@ -103,7 +106,7 @@ def _jwks_client(secret_key: str) -> jwt.PyJWKClient:
     return jwt.PyJWKClient(
         f"{CLERK_BACKEND_API}/jwks",
         # Clerk's edge rejects urllib's default User-Agent (Cloudflare 1010).
-        headers={"Authorization": f"Bearer {secret_key}", "User-Agent": "emergent-clerk-auth"},
+        headers={"Authorization": f"Bearer {secret_key}", "User-Agent": "smartbite-clerk-auth"},
         lifespan=3600,
         timeout=10,
     )

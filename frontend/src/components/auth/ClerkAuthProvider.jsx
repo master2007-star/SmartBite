@@ -12,7 +12,8 @@ const appearance = {
   },
 };
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const BACKEND_URL = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/+$/, "");
+const FALLBACK_PUBLISHABLE_KEY = process.env.REACT_APP_CLERK_PUBLISHABLE_KEY || "";
 
 export default function ClerkAuthProvider({ children }) {
   const navigate = useNavigate();
@@ -21,13 +22,29 @@ export default function ClerkAuthProvider({ children }) {
 
   useEffect(() => {
     let cancelled = false;
+    if (!BACKEND_URL) {
+      if (FALLBACK_PUBLISHABLE_KEY) {
+        setConfig({ enabled: true, publishable_key: FALLBACK_PUBLISHABLE_KEY, proxy_url: "" });
+      } else {
+        setUnavailable(true);
+      }
+      return;
+    }
     const load = async (attempt = 0) => {
       try {
         const cfg = await (await fetch(`${BACKEND_URL}/api/clerk/config`)).json();
-        if (cfg.enabled) return cancelled || setConfig(cfg);
+        if (cfg.enabled) {
+          const proxyUrl = cfg.proxy_url?.startsWith("/") ? `${BACKEND_URL}${cfg.proxy_url}` : cfg.proxy_url;
+          return cancelled || setConfig({ ...cfg, proxy_url: proxyUrl || "" });
+        }
       } catch {}
       if (cancelled) return;
-      if (attempt >= 20) return setUnavailable(true);
+      if (attempt >= 20) {
+        if (FALLBACK_PUBLISHABLE_KEY) {
+          return setConfig({ enabled: true, publishable_key: FALLBACK_PUBLISHABLE_KEY, proxy_url: "" });
+        }
+        return setUnavailable(true);
+      }
       setTimeout(() => load(attempt + 1), 1500);
     };
     load();

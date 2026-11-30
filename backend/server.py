@@ -59,7 +59,7 @@ def effective_role(role) -> str:
 
 def _clerk_user(user_id: str) -> dict:
     r = requests.get(f"https://api.clerk.com/v1/users/{user_id}", timeout=10,
-                     headers={"Authorization": f"Bearer {os.environ['CLERK_SECRET_KEY']}", "User-Agent": "emergent-app"})
+                     headers={"Authorization": f"Bearer {os.environ['CLERK_SECRET_KEY']}", "User-Agent": "smartbite-api"})
     r.raise_for_status()
     return r.json()
 
@@ -135,10 +135,15 @@ async def set_role(user_id: str, body: RoleIn, admin: dict = Depends(require_rol
 app.include_router(api_router)
 app.include_router(clerk_router)
 
+_raw_origins = os.environ.get("CORS_ORIGINS", "")
+_cors_origins = [o.strip().rstrip("/") for o in _raw_origins.split(",") if o.strip() and o.strip() != "*"]
+if not _cors_origins:
+    _cors_origins = ["http://localhost:3000"]
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_origins=_cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )

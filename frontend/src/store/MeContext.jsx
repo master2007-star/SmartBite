@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { useAuth, useUser } from "@clerk/react";
 import axios from "axios";
 
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+const BACKEND_URL = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/+$/, "");
+const API = BACKEND_URL ? `${BACKEND_URL}/api` : "/api";
 const MeContext = createContext(null);
 
 export const isVendorRole = (role) => role === "vendor" || role === "admin";
