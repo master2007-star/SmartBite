@@ -1,0 +1,24 @@
+{
+  "short_name": "SmartBite",
+  "name": "SmartBite — Campus Food, Without the Queue",
+  "description": "Order ahead from campus canteen stalls, pick a slot, and collect with a digital pickup token.",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#b43403",
+  "background_color": "#fbfbfb"
+}
