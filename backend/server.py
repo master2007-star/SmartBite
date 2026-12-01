@@ -106,6 +106,11 @@ async def root():
     return {"message": "SmartBite API"}
 
 
+@api_router.get("/health")
+async def health():
+    return {"status": "ok", "service": "SmartBite API"}
+
+
 @api_router.get("/me")
 async def me(member: dict = Depends(current_member)):
     return {"user_id": member["user_id"], "role": member["role"], "email": member.get("email", ""), "name": member.get("name", "")}

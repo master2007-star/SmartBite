@@ -13,6 +13,15 @@ const queryClient = new QueryClient({
   },
 });
 
+const backendUrl = process.env.REACT_APP_BACKEND_URL;
+if (backendUrl) {
+  fetch(`${backendUrl.replace(/\/$/, "")}/api/health`, {
+    method: "GET",
+    mode: "no-cors",
+    keepalive: true,
+  }).catch(() => {});
+}
+
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <React.StrictMode>
