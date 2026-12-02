@@ -91,13 +91,24 @@ def _profile_and_admin(user_id: str) -> tuple[dict, bool]:
 
 
 async def current_member(user: dict = Depends(require_user)) -> dict:
+    if db is None:
+        logging.getLogger(__name__).error("Database not configured when loading /api/me for %s", user.get("user_id"))
+        raise HTTPException(status_code=503, detail="Database is not configured")
     uid = user["user_id"]
-    member = await db.users.find_one({"user_id": uid}, {"_id": 0})
+    logger = logging.getLogger(__name__)
+    try:
+        member = await db.users.find_one({"user_id": uid}, {"_id": 0})
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Failed to read user %s from MongoDB: %s", uid, type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Could not load user profile")
+
     try:
         profile, is_admin = await asyncio.to_thread(_profile_and_admin, uid)
-    except Exception:  # noqa: BLE001 - Clerk profile lookup must not break /api/me
+    except Exception as exc:  # noqa: BLE001 - Clerk profile lookup must not break /api/me
+        logger.warning("Clerk profile lookup failed for %s: %s", uid, type(exc).__name__)
         profile = {"email": (member or {}).get("email", ""), "name": (member or {}).get("name", "")}
         is_admin = False
+
     existing_role = effective_role(member.get("role")) if (member and member.get("role")) else None
     if is_admin:
         role = "admin"
@@ -112,13 +123,24 @@ async def current_member(user: dict = Depends(require_user)) -> dict:
     if profile.get("name"):
         updates["name"] = profile["name"]
 
-    member = await db.users.find_one_and_update(
-        {"user_id": uid},
-        {"$set": updates, "$setOnInsert": {"user_id": uid, "email": profile.get("email", ""), "name": profile.get("name", "")}},
-        upsert=True,
-        projection={"_id": 0},
-        return_document=ReturnDocument.AFTER,
-    )
+    # MongoDB rejects updating the same field in both $set and $setOnInsert (WriteError code 40).
+    set_on_insert = {"user_id": uid}
+    if "email" not in updates:
+        set_on_insert["email"] = ""
+    if "name" not in updates:
+        set_on_insert["name"] = ""
+
+    try:
+        member = await db.users.find_one_and_update(
+            {"user_id": uid},
+            {"$set": updates, "$setOnInsert": set_on_insert},
+            upsert=True,
+            projection={"_id": 0},
+            return_document=ReturnDocument.AFTER,
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Failed to upsert user %s in MongoDB: %s", uid, type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Could not save user profile")
     return {**member, "env": ENV, "role": effective_role(member["role"])}
 
 
@@ -143,11 +165,6 @@ async def root():
 async def health():
     """Render prewarm / uptime probe. Must stay cheap and dependency-free."""
     return {"status": "ok", "service": "SmartBite API", "version": "3.0"}
-
-
-@api_router.get("/health")
-async def health():
-    return {"status": "ok", "service": "SmartBite API"}
 
 
 @api_router.get("/me")

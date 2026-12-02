@@ -487,31 +487,67 @@ class TestDemoModeSecurity:
             assert a_client.get("/api/vendor/orders", params={"stallId": sid}).status_code == 200
 
 
+class _StrictFakeUsersCollection:
+    """In-memory users collection that enforces MongoDB's $set/$setOnInsert disjointness."""
+
+    def __init__(self, initial):
+        self.docs = {d["user_id"]: dict(d) for d in initial}
+
+    async def find_one(self, query, projection=None):
+        doc = self.docs.get(query["user_id"])
+        return dict(doc) if doc else None
+
+    async def find_one_and_update(self, query, update, upsert=False, projection=None, return_document=None):
+        set_fields = update.get("$set", {})
+        insert_fields = update.get("$setOnInsert", {})
+        overlap = set(set_fields.keys()) & set(insert_fields.keys())
+        if overlap:
+            raise ValueError(f"Updating the path '{sorted(overlap)[0]}' would create a conflict")
+        uid = query["user_id"]
+        doc = self.docs.get(uid)
+        if doc is None and upsert:
+            doc = dict(insert_fields)
+            self.docs[uid] = doc
+        if doc is not None:
+            doc.update(set_fields)
+        return dict(doc) if doc else None
+
+
+class _StrictFakeDB:
+    def __init__(self, initial):
+        self.users = _StrictFakeUsersCollection(initial)
+
+
 class TestAdminRoleUpgrade:
+    def test_valid_signed_in_me_new_user_upsert(self, monkeypatch):
+        fake_db = _StrictFakeDB([])
+        monkeypatch.setattr(server, "db", fake_db)
+        monkeypatch.setenv("ADMIN_EMAIL", "owner@gmail.com")
+        monkeypatch.setattr(
+            server,
+            "_clerk_user",
+            lambda uid: {
+                "first_name": "New",
+                "last_name": "Student",
+                "email_addresses": [{"email_address": "newstudent@gmail.com", "verification": {"status": "verified"}}],
+            },
+        )
+        server.app.dependency_overrides[server.require_user] = lambda: {"user_id": "user_new_1"}
+        try:
+            client = TestClient(server.app)
+            r = client.get("/api/me")
+            assert r.status_code == 200
+            data = r.json()
+            assert data["user_id"] == "user_new_1"
+            assert data["role"] == "student"
+            assert data["email"] == "newstudent@gmail.com"
+            assert data["name"] == "New Student"
+            assert data["stall_id"] == "ccc"
+        finally:
+            server.app.dependency_overrides.clear()
+
     def test_existing_student_with_verified_admin_email_becomes_admin_on_me(self, monkeypatch):
-        class FakeUsersCollection:
-            def __init__(self, initial):
-                self.docs = {d["user_id"]: dict(d) for d in initial}
-
-            async def find_one(self, query, projection=None):
-                doc = self.docs.get(query["user_id"])
-                return dict(doc) if doc else None
-
-            async def find_one_and_update(self, query, update, upsert=False, projection=None, return_document=None):
-                uid = query["user_id"]
-                doc = self.docs.get(uid)
-                if doc is None and upsert:
-                    doc = dict(update.get("$setOnInsert", {}))
-                    self.docs[uid] = doc
-                if doc is not None:
-                    doc.update(update.get("$set", {}))
-                return dict(doc) if doc else None
-
-        class FakeDB:
-            def __init__(self, initial):
-                self.users = FakeUsersCollection(initial)
-
-        fake_db = FakeDB([{"user_id": "user_admin_1", "role": "student", "email": "old@example.com", "name": "Old"}])
+        fake_db = _StrictFakeDB([{"user_id": "user_admin_1", "role": "student", "email": "old@example.com", "name": "Old"}])
         monkeypatch.setattr(server, "db", fake_db)
         monkeypatch.setenv("ADMIN_EMAIL", "owner@gmail.com")
         monkeypatch.setattr(
@@ -537,26 +573,7 @@ class TestAdminRoleUpgrade:
             server.app.dependency_overrides.clear()
 
     def test_existing_vendor_not_downgraded_when_not_in_admin_email(self, monkeypatch):
-        class FakeUsersCollection:
-            def __init__(self, initial):
-                self.docs = {d["user_id"]: dict(d) for d in initial}
-
-            async def find_one(self, query, projection=None):
-                doc = self.docs.get(query["user_id"])
-                return dict(doc) if doc else None
-
-            async def find_one_and_update(self, query, update, upsert=False, projection=None, return_document=None):
-                uid = query["user_id"]
-                doc = self.docs.get(uid)
-                if doc is not None:
-                    doc.update(update.get("$set", {}))
-                return dict(doc) if doc else None
-
-        class FakeDB:
-            def __init__(self, initial):
-                self.users = FakeUsersCollection(initial)
-
-        fake_db = FakeDB([{"user_id": "user_vend_1", "role": "vendor", "email": "vendor@example.com", "name": "Chef"}])
+        fake_db = _StrictFakeDB([{"user_id": "user_vend_1", "role": "vendor", "email": "vendor@example.com", "name": "Chef"}])
         monkeypatch.setattr(server, "db", fake_db)
         monkeypatch.setenv("ADMIN_EMAIL", "owner@gmail.com")
         monkeypatch.setattr(
@@ -578,29 +595,10 @@ class TestAdminRoleUpgrade:
             server.app.dependency_overrides.clear()
 
     def test_me_falls_back_to_existing_member_when_clerk_profile_lookup_fails(self, monkeypatch):
-        class FakeUsersCollection:
-            def __init__(self, initial):
-                self.docs = {d["user_id"]: dict(d) for d in initial}
-
-            async def find_one(self, query, projection=None):
-                doc = self.docs.get(query["user_id"])
-                return dict(doc) if doc else None
-
-            async def find_one_and_update(self, query, update, upsert=False, projection=None, return_document=None):
-                uid = query["user_id"]
-                doc = self.docs.get(uid)
-                if doc is not None:
-                    doc.update(update.get("$set", {}))
-                return dict(doc) if doc else None
-
-        class FakeDB:
-            def __init__(self, initial):
-                self.users = FakeUsersCollection(initial)
-
         def fail_lookup(uid):
             raise RuntimeError("Clerk unavailable")
 
-        fake_db = FakeDB([{"user_id": "user_student_1", "role": "student", "email": "student@example.com", "name": "Student One"}])
+        fake_db = _StrictFakeDB([{"user_id": "user_student_1", "role": "student", "email": "student@example.com", "name": "Student One"}])
         monkeypatch.setattr(server, "db", fake_db)
         monkeypatch.setattr(server, "_clerk_user", fail_lookup)
         server.app.dependency_overrides[server.require_user] = lambda: {"user_id": "user_student_1"}
@@ -612,3 +610,24 @@ class TestAdminRoleUpgrade:
             assert r.json()["email"] == "student@example.com"
         finally:
             server.app.dependency_overrides.clear()
+
+    def test_cors_preflight_allows_configured_production_origin(self, monkeypatch):
+        import importlib
+        monkeypatch.setenv("CORS_ORIGINS", "https://smartbite-1k7.pages.dev,http://localhost:3000")
+        reloaded = importlib.reload(server)
+        try:
+            client = TestClient(reloaded.app)
+            r = client.options(
+                "/api/me",
+                headers={
+                    "Origin": "https://smartbite-1k7.pages.dev",
+                    "Access-Control-Request-Method": "GET",
+                    "Access-Control-Request-Headers": "authorization,content-type",
+                },
+            )
+            assert r.status_code == 200
+            assert r.headers.get("access-control-allow-origin") == "https://smartbite-1k7.pages.dev"
+            assert r.headers.get("access-control-allow-credentials") == "true"
+        finally:
+            monkeypatch.delenv("CORS_ORIGINS", raising=False)
+            importlib.reload(server)
