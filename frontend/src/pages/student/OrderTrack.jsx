@@ -114,7 +114,7 @@ export default function OrderTrack() {
       <Link to="/orders" className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> My orders
       </Link>
-      <BreakCountdown activeOrder={order} stall={stall} />
+      <BreakCountdown activeOrder={order} stall={stall} timetable={me?.timetable} />
 
       {params.get("new") && (
         <motion.p

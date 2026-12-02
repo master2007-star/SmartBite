@@ -20,11 +20,13 @@ try:  # launched as `backend.server` (the default)
     from backend.orders_api import build_router as build_orders_router
     from backend.seed import seed_if_empty
     from backend.store import MemoryStore, MongoStore
+    from backend.timetable import normalize_timetable
 except ModuleNotFoundError:  # launched from inside backend/ as `server`
     from clerk_auth import clerk_router, require_user
     from orders_api import build_router as build_orders_router
     from seed import seed_if_empty
     from store import MemoryStore, MongoStore
+    from timetable import normalize_timetable
 
 # V3: the order book needs a database but the public demo must also run without one.
 # MONGO_URL missing/failing -> in-process store (single Render instance, demo data only).
@@ -175,7 +177,30 @@ async def me(member: dict = Depends(current_member)):
         "email": member.get("email", ""),
         "name": member.get("name", ""),
         "stall_id": member.get("stall_id") or "ccc",
+        "timetable": member.get("timetable"),
     }
+
+
+class TimetableIn(BaseModel):
+    timetable: dict
+
+
+@api_router.get("/me/timetable")
+async def get_my_timetable(member: dict = Depends(current_member)):
+    return {"timetable": member.get("timetable")}
+
+
+@api_router.put("/me/timetable")
+async def save_my_timetable(body: TimetableIn, member: dict = Depends(current_member)):
+    try:
+        normalized = normalize_timetable(body.timetable)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    await db.users.update_one(
+        {"user_id": member["user_id"]},
+        {"$set": {"timetable": normalized}},
+    )
+    return {"timetable": normalized}
 
 
 @api_router.get("/users")

@@ -4,8 +4,8 @@ import { activeStudentTab, consoleSwitchLabel } from "./nav";
 import { STALLS } from "../data/catalog";
 
 describe("StudentShell navigation & admin console switch", () => {
-  test("only one student tab is active on /orders, /orders/:id, /token, /stalls, /alerts", () => {
-    const tabIds = ["stalls", "token", "orders", "alerts"];
+  test("only one student tab is active on /orders, /orders/:id, /token, /stalls, /alerts, /timetable", () => {
+    const tabIds = ["stalls", "timetable", "token", "orders", "alerts"];
 
     const activeOnOrders = tabIds.filter((id) => activeStudentTab("/orders") === id);
     expect(activeOnOrders).toEqual(["orders"]);
@@ -21,6 +21,9 @@ describe("StudentShell navigation & admin console switch", () => {
 
     const activeOnAlerts = tabIds.filter((id) => activeStudentTab("/alerts") === id);
     expect(activeOnAlerts).toEqual(["alerts"]);
+
+    const activeOnTimetable = tabIds.filter((id) => activeStudentTab("/timetable") === id);
+    expect(activeOnTimetable).toEqual(["timetable"]);
   });
 
   test("consoleSwitchLabel returns Admin console for admin, Vendor console for vendor, null for student", () => {

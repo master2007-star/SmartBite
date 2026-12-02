@@ -3,6 +3,19 @@
  * Days: 0 = Sun, 1 = Mon, 2 = Tue, 3 = Wed, 4 = Thu, 5 = Fri, 6 = Sat
  */
 
+export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+export const MAX_CLASSES_PER_DAY = 16;
+
+const DAY_ALIASES = {
+  "0": "0", sun: "0", sunday: "0",
+  "1": "1", mon: "1", monday: "1",
+  "2": "2", tue: "2", tues: "2", tuesday: "2",
+  "3": "3", wed: "3", wednesday: "3",
+  "4": "4", thu: "4", thur: "4", thurs: "4", thursday: "4",
+  "5": "5", fri: "5", friday: "5",
+  "6": "6", sat: "6", saturday: "6",
+};
+
 export const DEFAULT_WALK_BUFFER_MINS = 5;
 export const DEFAULT_PICKUP_BUFFER_MINS = 3;
 
@@ -271,4 +284,188 @@ export function evaluateSlotsForTimetable(
     suggestedSlot: nextSafeBeforeNextClass || afterClassSlot,
     afterClassSlot,
   };
+}
+
+export function resolveTimetable(userTimetable) {
+  if (userTimetable && typeof userTimetable === "object" && !Array.isArray(userTimetable)) {
+    const hasAnyDay = DAY_NAMES.some((_, idx) => Boolean(userTimetable[idx] || userTimetable[String(idx)]));
+    if (hasAnyDay) return userTimetable;
+  }
+  return WEEKLY_TIMETABLE;
+}
+
+export function parseDayKey(rawDay) {
+  const key = DAY_ALIASES[String(rawDay ?? "").trim().toLowerCase()];
+  if (key === undefined) {
+    throw new Error(`Invalid day "${rawDay}". Use 0-6 or Monday-Sunday.`);
+  }
+  return key;
+}
+
+export function normalizeTimeHHMM(raw) {
+  const s = String(raw ?? "").trim();
+  const match = /^(\d{1,2}):(\d{2})$/.exec(s);
+  if (!match) {
+    throw new Error(`Invalid time "${raw}". Expected HH:MM (e.g. 09:00).`);
+  }
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  if (h < 0 || h > 23 || m < 0 || m > 59) {
+    throw new Error(`Invalid time "${raw}". Hours must be 00-23 and minutes 00-59.`);
+  }
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+export function normalizeTimetable(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new Error("Timetable must be an object keyed by day 0-6.");
+  }
+
+  const byKey = {};
+  for (const [rawKey, val] of Object.entries(input)) {
+    const k = parseDayKey(rawKey);
+    byKey[k] = val;
+  }
+
+  const out = {};
+  for (let i = 0; i < 7; i++) {
+    const key = String(i);
+    const entry = byKey[key];
+    const rawClasses = Array.isArray(entry?.classes) ? entry.classes : [];
+    if (rawClasses.length > MAX_CLASSES_PER_DAY) {
+      throw new Error(`${DAY_NAMES[i]} exceeds max ${MAX_CLASSES_PER_DAY} classes.`);
+    }
+    const clean = rawClasses.map((item, idx) => {
+      const start = normalizeTimeHHMM(item?.start);
+      const end = normalizeTimeHHMM(item?.end);
+      if (toMinutes(end) <= toMinutes(start)) {
+        throw new Error(`${DAY_NAMES[i]}: end time (${end}) must be after start time (${start}).`);
+      }
+      const name = String(item?.name ?? "").trim();
+      if (!name) {
+        throw new Error(`${DAY_NAMES[i]}: class name is required.`);
+      }
+      const id = String(item?.id ?? "").trim() || `d${key}-${idx + 1}`;
+      return { id, name: name.slice(0, 80), start, end };
+    });
+    clean.sort((a, b) => toMinutes(a.start) - toMinutes(b.start) || toMinutes(a.end) - toMinutes(b.end));
+    out[key] = { day: DAY_NAMES[i], classes: clean };
+  }
+  return out;
+}
+
+function splitCSVLine(line) {
+  const fields = [];
+  let cur = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === "," && !inQuotes) {
+      fields.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  fields.push(cur.trim());
+  return fields;
+}
+
+export function parseTimetableCSV(csvText) {
+  const lines = String(csvText ?? "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (!lines.length) {
+    throw new Error("CSV is empty. Expected columns: day,start,end,name");
+  }
+
+  const firstCols = splitCSVLine(lines[0]).map((c) => c.toLowerCase());
+  const hasHeader =
+    firstCols[0] === "day" &&
+    firstCols[1] === "start" &&
+    firstCols[2] === "end" &&
+    firstCols[3] === "name";
+  const dataLines = hasHeader ? lines.slice(1) : lines;
+  if (!dataLines.length) {
+    throw new Error("CSV has only a header row and no class rows.");
+  }
+
+  const draft = {};
+  for (let i = 0; i < 7; i++) {
+    draft[String(i)] = { day: DAY_NAMES[i], classes: [] };
+  }
+
+  dataLines.forEach((line, idx) => {
+    const cols = splitCSVLine(line);
+    if (cols.length < 4) {
+      throw new Error(`CSV row ${idx + 1}: expected 4 columns (day,start,end,name).`);
+    }
+    const [rawDay, rawStart, rawEnd, ...rest] = cols;
+    const key = parseDayKey(rawDay);
+    const start = normalizeTimeHHMM(rawStart);
+    const end = normalizeTimeHHMM(rawEnd);
+    const name = rest.join(",").trim();
+    draft[key].classes.push({
+      id: `csv-${key}-${draft[key].classes.length + 1}`,
+      name,
+      start,
+      end,
+    });
+  });
+
+  return normalizeTimetable(draft);
+}
+
+export function parseTimetableJSON(jsonInput) {
+  let parsed = jsonInput;
+  if (typeof jsonInput === "string") {
+    try {
+      parsed = JSON.parse(jsonInput);
+    } catch {
+      throw new Error("Invalid JSON syntax.");
+    }
+  }
+
+  if (Array.isArray(parsed)) {
+    const draft = {};
+    for (let i = 0; i < 7; i++) {
+      draft[String(i)] = { day: DAY_NAMES[i], classes: [] };
+    }
+    parsed.forEach((row, idx) => {
+      if (!row || typeof row !== "object") {
+        throw new Error(`JSON item #${idx + 1} must be an object {day,start,end,name}.`);
+      }
+      const key = parseDayKey(row.day);
+      draft[key].classes.push({
+        id: row.id || `json-${key}-${draft[key].classes.length + 1}`,
+        name: row.name,
+        start: row.start,
+        end: row.end,
+      });
+    });
+    return normalizeTimetable(draft);
+  }
+
+  return normalizeTimetable(parsed);
+}
+
+export function timetableToCSV(timetable) {
+  const normalized = normalizeTimetable(resolveTimetable(timetable));
+  const rows = ["day,start,end,name"];
+  for (let i = 0; i < 7; i++) {
+    const entry = normalized[String(i)];
+    for (const c of entry.classes) {
+      const safeName = c.name.includes(",") ? `"${c.name.replace(/"/g, '""')}"` : c.name;
+      rows.push(`${entry.day},${c.start},${c.end},${safeName}`);
+    }
+  }
+  return rows.join("\n");
 }

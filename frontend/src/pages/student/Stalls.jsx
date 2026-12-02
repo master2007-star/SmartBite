@@ -89,7 +89,7 @@ export default function Stalls() {
   return (
     <div data-testid="stalls-page">
       <PageHeader title={`Hi ${me.name.split(" ")[0]}, where's the shortest wait?`} subtitle="Live crowd levels and wait times for campus stalls." />
-      <BreakCountdown activeOrder={active} stall={active ? state.stalls.find((s) => s.id === active.stallId) : null} />
+      <BreakCountdown activeOrder={active} stall={active ? state.stalls.find((s) => s.id === active.stallId) : null} timetable={me?.timetable} />
       {active && <ActiveBanner order={active} stall={state.stalls.find((s) => s.id === active.stallId)} />}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1 sm:max-w-sm">

@@ -6,9 +6,10 @@ import {
   DEFAULT_WALK_BUFFER_MINS,
   formatClock12,
   getTimetableStatus,
+  resolveTimetable,
 } from "@/lib/timetable";
 
-export function BreakCountdown({ activeOrder, stall, nowOverride = null }) {
+export function BreakCountdown({ activeOrder, stall, nowOverride = null, timetable = null, timetableOverride = null }) {
   const [nowMs, setNowMs] = useState(() => (nowOverride ? nowOverride.getTime() : Date.now()));
 
   useEffect(() => {
@@ -21,9 +22,11 @@ export function BreakCountdown({ activeOrder, stall, nowOverride = null }) {
   }, [nowOverride]);
 
   const nowDate = new Date(nowMs);
+  const resolvedTimetable = resolveTimetable(timetableOverride || timetable);
   const tt = getTimetableStatus(nowDate, {
     walkBufferMins: DEFAULT_WALK_BUFFER_MINS,
     pickupBufferMins: DEFAULT_PICKUP_BUFFER_MINS,
+    timetable: resolvedTimetable,
   });
 
   const remainingSec = tt.breakSecondsLeft;

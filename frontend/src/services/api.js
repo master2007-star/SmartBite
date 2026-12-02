@@ -26,6 +26,8 @@ export const smartbiteApi = {
   getPickupCard: (orderId, headers) => req("get", `/orders/${orderId}/pickup`, { headers }),
   submitPayment: (orderId, body, headers) => req("post", `/orders/${orderId}/payment`, { data: body, headers }),
   reportIssue: (orderId, body, headers) => req("post", `/orders/${orderId}/issue`, { data: body, headers }),
+  getTimetable: (headers) => req("get", "/me/timetable", { headers }),
+  saveTimetable: (timetable, headers) => req("put", "/me/timetable", { data: { timetable }, headers }),
 
   // Vendor endpoints
   vendorOrders: (stallId, headers) => req("get", "/vendor/orders", { params: { stallId }, headers }),

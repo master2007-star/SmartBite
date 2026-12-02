@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { UserButton } from "@clerk/react";
-import { Bell, ChefHat, ReceiptText, Store, Ticket } from "lucide-react";
+import { Bell, CalendarClock, ChefHat, ReceiptText, Store, Ticket } from "lucide-react";
 import { toast } from "sonner";
 import { useOrders } from "@/store/OrderStore";
 import { isVendorRole, useMe } from "@/store/MeContext";
@@ -44,6 +44,7 @@ export default function StudentShell() {
 
   const tabs = [
     { to: "/stalls", label: "Stalls", icon: Store, id: "stalls" },
+    { to: "/timetable", label: "Timetable", icon: CalendarClock, id: "timetable" },
     { to: "/token", label: "Token", icon: Ticket, id: "token", badge: active ? "•" : null },
     { to: "/orders", label: "Orders", icon: ReceiptText, id: "orders" },
     { to: "/alerts", label: "Alerts", icon: Bell, id: "alerts", badge: unread || null },
@@ -91,7 +92,7 @@ export default function StudentShell() {
         <Outlet />
       </main>
       <footer className="mx-auto hidden max-w-6xl px-6 pb-8 md:block"><DemoTag>Payments, QR and notifications are simulated in this demo</DemoTag></footer>
-      <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t bg-white md:hidden" aria-label="Student mobile">
+      <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-white md:hidden" aria-label="Student mobile">
         {tabs.map((t) => {
           const isActive = activeTab === t.id;
           return (

@@ -12,7 +12,7 @@ import { useMe } from "@/store/MeContext";
 import { PAYMENT_METHODS } from "@/data/catalog";
 import { inr, pickupSlots, waitInfo } from "@/lib/format";
 import { IS_DEMO_MODE } from "@/lib/env";
-import { evaluateSlotsForTimetable, formatClock12 } from "@/lib/timetable";
+import { evaluateSlotsForTimetable, formatClock12, resolveTimetable } from "@/lib/timetable";
 import { Card, DemoTag, EmptyState, PageHeader, Pill } from "@/components/common";
 import { Stepper } from "@/pages/student/StallMenu";
 import { cn } from "@/lib/utils";
@@ -37,7 +37,9 @@ const Choice = ({ selected, disabled, onClick, children, testId }) => (
 );
 
 function SlotPicker({ slot, setSlot, info, slots, kitchenLoad, onPickNextSlot }) {
-  const ttEval = useMemo(() => evaluateSlotsForTimetable(slots, new Date()), [slots]);
+  const me = useMe();
+  const timetable = useMemo(() => resolveTimetable(me?.timetable), [me?.timetable]);
+  const ttEval = useMemo(() => evaluateSlotsForTimetable(slots, new Date(), { timetable }), [slots, timetable]);
   const evaluatedSlots = ttEval.slots;
   const firstSafeOpen = ttEval.suggestedSlot || evaluatedSlots.find((s) => !s.full && s.safe);
   const selectedSlotObj = slot.type === "scheduled" ? evaluatedSlots.find((s) => s.time === slot.time) : null;

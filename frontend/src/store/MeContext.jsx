@@ -50,6 +50,10 @@ export function MeProvider({ children }) {
     return () => { cancelled = true; };
   }, [authed, isLoaded, attemptKey]);
 
+  const setTimetable = useCallback((timetable) => {
+    setMe((prev) => (prev ? { ...prev, timetable } : prev));
+  }, []);
+
   const name = user?.fullName || me?.name || user?.primaryEmailAddress?.emailAddress?.split("@")[0] || "Student";
   const assignedStallId = me?.stall_id || "ccc";
   const canSwitchStall = me?.role === "admin" || IS_DEMO_MODE;
@@ -61,6 +65,8 @@ export function MeProvider({ children }) {
         email: me.email || user?.primaryEmailAddress?.emailAddress,
         assignedStallId,
         canSwitchStall,
+        timetable: me.timetable || null,
+        setTimetable,
         authed,
         API,
       }

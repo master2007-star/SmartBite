@@ -3,6 +3,9 @@ import {
   evaluateSlotsForTimetable,
   getFreeWindowsForDay,
   getTimetableStatus,
+  parseTimetableCSV,
+  parseTimetableJSON,
+  resolveTimetable,
 } from "./timetable";
 
 function localDate(year, month1, day, hh, mm) {
@@ -69,5 +72,49 @@ describe("Timetable free windows & break safety", () => {
     const res = evaluateSlotsForTimetable(slots, mon);
     expect(res.slots[0].safe).toBe(true);
     expect(res.slots[1].safe).toBe(false);
+  });
+
+  test("CSV parser normalizes days, sorts classes, and drives free-window calculation", () => {
+    const csv = [
+      "day,start,end,name",
+      "Mon,14:00,15:30,  Lab  ",
+      "Monday,09:00,12:00,Algorithms",
+      "5,10:10,11:50,Systems Lecture",
+      "Fri,11:50,13:05,Design Studio",
+      "Friday,13:05,14:20,Project Lab",
+    ].join("\n");
+    const parsed = parseTimetableCSV(csv);
+    expect(parsed["1"].classes.map((c) => c.name)).toEqual(["Algorithms", "Lab"]);
+    expect(getFreeWindowsForDay(1, parsed).filter((w) => !w.afterAllClasses)).toEqual([
+      { start: "12:00", end: "14:00", afterAllClasses: false },
+    ]);
+
+    // Friday back-to-back unsafe slot still blocked with parsed timetable
+    const fri = localDate(2026, 12, 4, 11, 30);
+    const friEval = evaluateSlotsForTimetable(
+      [
+        { time: localDate(2026, 12, 4, 12, 15).toISOString(), label: "12:15 PM", full: false, left: 4, capacity: 6 },
+        { time: localDate(2026, 12, 4, 14, 30).toISOString(), label: "2:30 PM", full: false, left: 4, capacity: 6 },
+      ],
+      fri,
+      { timetable: resolveTimetable(parsed) }
+    );
+    expect(friEval.slots[0].safe).toBe(false);
+    expect(friEval.slots[1].safe).toBe(true);
+  });
+
+  test("JSON parser supports both array rows and normalized object", () => {
+    const fromArray = parseTimetableJSON([
+      { day: "Tue", start: "9:00", end: "10:30", name: "Math" },
+      { day: "Tuesday", start: "11:00", end: "12:00", name: "Physics" },
+    ]);
+    expect(fromArray["2"].classes[0].start).toBe("09:00");
+    expect(getFreeWindowsForDay(2, fromArray).filter((w) => !w.afterAllClasses)).toEqual([
+      { start: "10:30", end: "11:00", afterAllClasses: false },
+    ]);
+
+    const fromObj = parseTimetableJSON(JSON.stringify(fromArray));
+    expect(fromObj["2"].classes).toHaveLength(2);
+    expect(() => parseTimetableCSV("Monday,12:00,11:00,Bad")).toThrow();
   });
 });
