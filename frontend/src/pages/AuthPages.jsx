@@ -1,4 +1,5 @@
 import { SignIn, SignUp } from "@clerk/react";
+import { Link } from "react-router-dom";
 import { Logo } from "@/components/StudentShell";
 
 const Frame = ({ children }) => (
@@ -19,9 +20,19 @@ const Frame = ({ children }) => (
 );
 
 export const SignInPage = () => (
-  <Frame><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp /></Frame>
+  <Frame>
+    <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp />
+    <p className="mt-4 text-sm text-gray-600">
+      New here? <Link className="font-semibold text-brand hover:underline" to="/sign-up">Create account</Link>
+    </p>
+  </Frame>
 );
 
 export const SignUpPage = () => (
-  <Frame><SignUp routing="path" path="/sign-up" signInUrl="/sign-in" /></Frame>
+  <Frame>
+    <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" />
+    <p className="mt-4 text-sm text-gray-600">
+      Already have an account? <Link className="font-semibold text-brand hover:underline" to="/sign-in">Sign in</Link>
+    </p>
+  </Frame>
 );
