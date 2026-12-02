@@ -1,44 +1,37 @@
 import { useEffect, useState } from "react";
-import { BellRing, Clock, Footprints } from "lucide-react";
+import { AlertTriangle, BellRing, CalendarClock, Clock, Footprints } from "lucide-react";
 import { timeOf } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import {
+  DEFAULT_PICKUP_BUFFER_MINS,
+  DEFAULT_WALK_BUFFER_MINS,
+  formatClock12,
+  getTimetableStatus,
+} from "@/lib/timetable";
 
-const WALK_MINS = 3;
-
-export function BreakCountdown({ activeOrder, stall, defaultBreakMins = 15 }) {
-  const [breakMins, setBreakMins] = useState(() => {
-    try {
-      const saved = Number(localStorage.getItem("smartbite:breakMins"));
-      return saved === 10 || saved === 15 ? saved : defaultBreakMins;
-    } catch {
-      return defaultBreakMins;
-    }
-  });
-  const [nowMs, setNowMs] = useState(() => Date.now());
-  const [breakStartedAt, setBreakStartedAt] = useState(() => Date.now());
+export function BreakCountdown({ activeOrder, stall, nowOverride = null }) {
+  const [nowMs, setNowMs] = useState(() => (nowOverride ? nowOverride.getTime() : Date.now()));
 
   useEffect(() => {
+    if (nowOverride) {
+      setNowMs(nowOverride.getTime());
+      return undefined;
+    }
     const id = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [nowOverride]);
 
-  const selectBreak = (mins) => {
-    setBreakMins(mins);
-    setBreakStartedAt(Date.now());
-    try {
-      localStorage.setItem("smartbite:breakMins", String(mins));
-    } catch {
-      // ignore storage errors
-    }
-  };
+  const nowDate = new Date(nowMs);
+  const tt = getTimetableStatus(nowDate, {
+    walkBufferMins: DEFAULT_WALK_BUFFER_MINS,
+    pickupBufferMins: DEFAULT_PICKUP_BUFFER_MINS,
+  });
 
-  const breakEndMs = breakStartedAt + breakMins * 60000;
-  const remainingSec = Math.max(0, Math.floor((breakEndMs - nowMs) / 1000));
+  const remainingSec = tt.breakSecondsLeft;
   const mm = String(Math.floor(remainingSec / 60)).padStart(2, "0");
   const ss = String(remainingSec % 60).padStart(2, "0");
 
-  let leaveText = "Pre-order now";
-  let leaveSub = `${breakMins}-min break window · ${WALK_MINS} min walk to counter`;
+  let leaveText = tt.leaveAtLabel ? `Leave class at ${tt.leaveAtLabel}` : "No more classes today";
+  let leaveSub = `Buffers: ${tt.walkBufferMins}m walk + ${tt.pickupBufferMins}m pickup`;
 
   if (activeOrder) {
     if (activeOrder.status === "ready") {
@@ -49,19 +42,35 @@ export function BreakCountdown({ activeOrder, stall, defaultBreakMins = 15 }) {
       leaveSub = "Back in time for next class";
     } else if (activeOrder.etaAt) {
       const etaMs = new Date(activeOrder.etaAt).getTime();
-      const leaveMs = etaMs - WALK_MINS * 60000;
-      if (leaveMs <= nowMs) {
-        leaveText = "Leave class now";
-        leaveSub = `Walk ${WALK_MINS} min to ${activeOrder.counter || stall?.counter || "counter"} for ${activeOrder.token}`;
-      } else {
-        leaveText = `Leave class at ${timeOf(new Date(leaveMs).toISOString())}`;
-        leaveSub = `Ready ~${timeOf(activeOrder.etaAt)} · ${WALK_MINS} min walk to ${activeOrder.counter || stall?.counter || "counter"}`;
-      }
+      const leaveByOrder = etaMs - tt.walkBufferMins * 60000;
+      leaveText =
+        leaveByOrder <= nowMs
+          ? "Leave class now"
+          : `Leave class at ${timeOf(new Date(leaveByOrder).toISOString())}`;
+      leaveSub = `${activeOrder.token} ready ~${timeOf(activeOrder.etaAt)} · ${tt.walkBufferMins}m walk + ${tt.pickupBufferMins}m pickup`;
     }
-  } else {
-    const estLeaveMs = nowMs + Math.max(1, breakMins - WALK_MINS - 4) * 60000;
-    leaveText = `Leave class by ${timeOf(new Date(estLeaveMs).toISOString())}`;
+  } else if (!tt.hasSafeWindowBeforeNextClass && tt.nextClass) {
+    leaveText = "No safe pickup window before next class";
+    leaveSub = tt.afterClassWindow
+      ? `Back-to-back classes · Order for after ${formatClock12(tt.afterClassWindow.start)}`
+      : "Back-to-back classes · Order for after class";
   }
+
+  const classLine = tt.currentClass
+    ? `Now: ${tt.currentClass.name} (${formatClock12(tt.currentClass.start)}–${formatClock12(tt.currentClass.end)})`
+    : tt.nextClass
+      ? `Next class: ${tt.nextClass.name} at ${formatClock12(tt.nextClass.start)}`
+      : `${tt.dayName}: No scheduled classes`;
+
+  const windowLine = tt.currentFreeWindow
+    ? tt.currentFreeWindow.afterAllClasses
+      ? `Free after classes (${formatClock12(tt.currentFreeWindow.start)} onwards)`
+      : `Free window now: ${formatClock12(tt.currentFreeWindow.start)}–${formatClock12(tt.currentFreeWindow.end)}`
+    : tt.nextFreeWindow
+      ? `Next free window: ${formatClock12(tt.nextFreeWindow.start)}–${formatClock12(tt.nextFreeWindow.end)}`
+      : "No remaining free window today";
+
+  const risky = !activeOrder && !tt.hasSafeWindowBeforeNextClass && Boolean(tt.nextClass);
 
   return (
     <div
@@ -70,7 +79,7 @@ export function BreakCountdown({ activeOrder, stall, defaultBreakMins = 15 }) {
     >
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand text-white">
-          <Footprints className="h-5 w-5" aria-hidden />
+          {risky ? <AlertTriangle className="h-5 w-5" aria-hidden /> : <Footprints className="h-5 w-5" aria-hidden />}
         </span>
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -78,33 +87,26 @@ export function BreakCountdown({ activeOrder, stall, defaultBreakMins = 15 }) {
               {leaveText}
             </p>
             <span className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-brand-ink">
-              <BellRing className="h-3 w-3" aria-hidden /> Express pickup
+              <BellRing className="h-3 w-3" aria-hidden /> {tt.dayName}
             </span>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">{leaveSub}</p>
+          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-foreground">
+            <span className="inline-flex items-center gap-1" data-testid="timetable-current-class">
+              <CalendarClock className="h-3.5 w-3.5 text-brand" aria-hidden /> {classLine}
+            </span>
+            <span className="text-muted-foreground" data-testid="timetable-free-window">
+              {windowLine}
+            </span>
+          </div>
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-4 sm:justify-end">
-        <div className="flex rounded-lg border bg-white p-0.5 text-xs font-medium" role="group" aria-label="Break length">
-          {[10, 15].map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => selectBreak(m)}
-              data-testid={`break-duration-${m}`}
-              className={cn(
-                "rounded-md px-2.5 py-1 transition-colors",
-                breakMins === m ? "bg-foreground text-white" : "text-muted-foreground hover:bg-secondary"
-              )}
-            >
-              {m}m break
-            </button>
-          ))}
-        </div>
+      <div className="flex items-center justify-end gap-4">
         <div className="text-right">
           <p className="flex items-center justify-end gap-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            <Clock className="h-3 w-3" aria-hidden /> Break left
+            <Clock className="h-3 w-3" aria-hidden />{" "}
+            {tt.currentFreeWindow ? "Window left" : "Until free window"}
           </p>
           <p className="font-token text-xl font-bold tnum text-foreground" data-testid="break-timer">
             {mm}:{ss}

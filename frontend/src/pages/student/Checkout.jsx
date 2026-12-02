@@ -12,6 +12,7 @@ import { useMe } from "@/store/MeContext";
 import { PAYMENT_METHODS } from "@/data/catalog";
 import { inr, pickupSlots, waitInfo } from "@/lib/format";
 import { IS_DEMO_MODE } from "@/lib/env";
+import { evaluateSlotsForTimetable, formatClock12 } from "@/lib/timetable";
 import { Card, DemoTag, EmptyState, PageHeader, Pill } from "@/components/common";
 import { Stepper } from "@/pages/student/StallMenu";
 import { cn } from "@/lib/utils";
@@ -36,9 +37,13 @@ const Choice = ({ selected, disabled, onClick, children, testId }) => (
 );
 
 function SlotPicker({ slot, setSlot, info, slots, kitchenLoad, onPickNextSlot }) {
-  const firstOpen = slots.find((s) => !s.full);
-  const selectedSlotObj = slot.type === "scheduled" ? slots.find((s) => s.time === slot.time) : null;
+  const ttEval = useMemo(() => evaluateSlotsForTimetable(slots, new Date()), [slots]);
+  const evaluatedSlots = ttEval.slots;
+  const firstSafeOpen = ttEval.suggestedSlot || evaluatedSlots.find((s) => !s.full && s.safe);
+  const selectedSlotObj = slot.type === "scheduled" ? evaluatedSlots.find((s) => s.time === slot.time) : null;
   const fullSelected = selectedSlotObj?.full;
+  const unsafeSelected = selectedSlotObj && !selectedSlotObj.safe;
+  const noSafeBeforeClass = !ttEval.hasSafeBeforeNextClass && Boolean(ttEval.status.nextClass);
 
   return (
     <Card className="p-5" data-testid="slot-picker">
@@ -50,6 +55,27 @@ function SlotPicker({ slot, setSlot, info, slots, kitchenLoad, onPickNextSlot })
           </Pill>
         )}
       </div>
+      {noSafeBeforeClass && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-warn-bg px-3 py-2.5 text-xs text-warn-fg" data-testid="no-safe-window-banner">
+          <span>
+            <strong>No safe pickup window before next class</strong>
+            {ttEval.status.afterClassWindow
+              ? ` · Order for after class (${formatClock12(ttEval.status.afterClassWindow.start)} onwards).`
+              : " · Schedule for after class."}
+          </span>
+          {ttEval.afterClassSlot && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="bg-white text-foreground"
+              onClick={() => setSlot({ type: "scheduled", time: ttEval.afterClassSlot.time })}
+              data-testid="pick-after-class-slot"
+            >
+              Pick {ttEval.afterClassSlot.label} (after class)
+            </Button>
+          )}
+        </div>
+      )}
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Choice selected={slot.type === "asap"} onClick={() => setSlot({ type: "asap", time: null })} testId="slot-asap">
           <p className="font-semibold">ASAP</p>
@@ -57,20 +83,20 @@ function SlotPicker({ slot, setSlot, info, slots, kitchenLoad, onPickNextSlot })
         </Choice>
         <Choice
           selected={slot.type === "scheduled"}
-          onClick={() => setSlot({ type: "scheduled", time: firstOpen?.time || slots[0]?.time || null })}
+          onClick={() => setSlot({ type: "scheduled", time: firstSafeOpen?.time || null })}
           testId="slot-scheduled"
         >
           <p className="font-semibold">Schedule</p>
-          <p className="text-xs text-muted-foreground">Pick a 15-minute slot</p>
+          <p className="text-xs text-muted-foreground">Pick a safe 15-minute slot</p>
         </Choice>
       </div>
       {slot.type === "scheduled" && (
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {slots.map((s, i) => (
+          {evaluatedSlots.map((s, i) => (
             <Choice
               key={s.time}
               selected={slot.time === s.time}
-              disabled={s.full}
+              disabled={s.full || !s.safe}
               onClick={() => setSlot({ type: "scheduled", time: s.time })}
               testId={`slot-option-${i}`}
             >
@@ -79,23 +105,26 @@ function SlotPicker({ slot, setSlot, info, slots, kitchenLoad, onPickNextSlot })
                 <span
                   className={cn(
                     "h-2 w-2 rounded-full",
-                    s.full ? "bg-red-500" : s.load === "high" ? "bg-amber-500" : s.load === "moderate" ? "bg-amber-400" : "bg-emerald-500"
+                    s.full || !s.safe ? "bg-red-500" : s.load === "high" ? "bg-amber-500" : s.load === "moderate" ? "bg-amber-400" : "bg-emerald-500"
                   )}
                   aria-hidden
                 />
               </div>
               <p className="text-[11px] text-muted-foreground tnum">
-                {s.full ? "Full (0 left)" : `${s.left}/${s.capacity} spots`}
+                {s.full ? "Full (0 left)" : !s.safe ? "In class / unsafe" : `${s.left}/${s.capacity} spots`}
               </p>
             </Choice>
           ))}
         </div>
       )}
-      {fullSelected && firstOpen && (
+      {(fullSelected || unsafeSelected) && firstSafeOpen && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-warn-bg px-3 py-2 text-xs text-warn-fg" data-testid="slot-full-suggestion">
-          <span>{selectedSlotObj.label} is full. Next best slot: <strong>{firstOpen.label}</strong> ({firstOpen.left} spots left).</span>
-          <Button size="sm" variant="outline" onClick={() => onPickNextSlot(firstOpen.time)} data-testid="switch-next-slot-button">
-            Switch to {firstOpen.label}
+          <span>
+            {fullSelected ? `${selectedSlotObj.label} is full.` : selectedSlotObj.unsafeReason}{" "}
+            Next safe slot: <strong>{firstSafeOpen.label}</strong> ({firstSafeOpen.left} spots left).
+          </span>
+          <Button size="sm" variant="outline" onClick={() => onPickNextSlot(firstSafeOpen.time)} data-testid="switch-next-slot-button">
+            Switch to {firstSafeOpen.label}
           </Button>
         </div>
       )}

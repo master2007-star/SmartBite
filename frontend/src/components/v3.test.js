@@ -68,11 +68,21 @@ describe("SmartBite V3 components", () => {
     noShow.unmount();
   });
 
-  test("BreakCountdown displays break timer and leave class reminder", () => {
-    const { container, unmount } = render(<BreakCountdown />);
+  test("BreakCountdown displays timetable class, free window, timer, and Friday no-safe-window warning", () => {
+    const monBreak = new Date(2026, 10, 30, 12, 5, 0, 0); // Monday 12:05 PM
+    const { container, unmount } = render(<BreakCountdown nowOverride={monBreak} />);
     expect(container.querySelector('[data-testid="break-timer"]')).not.toBeNull();
-    expect(container.querySelector('[data-testid="leave-class-at"]').textContent).toMatch(/Leave class/);
+    expect(container.querySelector('[data-testid="leave-class-at"]').textContent).toContain("12:32 PM");
+    expect(container.querySelector('[data-testid="timetable-free-window"]').textContent).toContain("11:50 AM");
     unmount();
+
+    const friRush = new Date(2026, 11, 4, 11, 30, 0, 0); // Friday 11:30 AM
+    const fri = render(<BreakCountdown nowOverride={friRush} />);
+    expect(fri.container.querySelector('[data-testid="leave-class-at"]').textContent).toBe(
+      "No safe pickup window before next class"
+    );
+    expect(fri.container.querySelector('[data-testid="timetable-current-class"]').textContent).toContain("Systems Lecture");
+    fri.unmount();
   });
 
   test("WaitBlock displays LIVE UPDATED / ESTIMATED / VENDOR UPDATED badges", () => {
