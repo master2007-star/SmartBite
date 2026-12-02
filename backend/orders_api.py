@@ -89,6 +89,8 @@ def _camel_stall(view: dict, overrides: dict[str, dict]) -> dict:
             "soldOut": not bool(item.get("available", True)),
             "veg": item.get("veg", True),
             "desc": item.get("desc", ""),
+            "image": item.get("image", ""),
+            "imageAlt": item.get("imageAlt", item["name"]),
         } for item in menu],
     }
 

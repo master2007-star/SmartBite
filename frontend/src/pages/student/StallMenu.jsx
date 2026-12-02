@@ -23,6 +23,7 @@ export const Stepper = ({ qty, onChange, max, testId }) => (
 
 function ItemRow({ stall, item, paused }) {
   const cart = useCart();
+  const [imgSrc, setImgSrc] = useState(item.image || "/images/menu/fallback.svg");
   const qty = cart.cart.stallId === stall.id ? cart.qtyOf(item.id) : 0;
   const add = () => {
     if (cart.cart.stallId && cart.cart.stallId !== stall.id) toast("Cart switched to " + stall.name, { description: "Your cart can hold one stall at a time." });
@@ -30,6 +31,15 @@ function ItemRow({ stall, item, paused }) {
   };
   return (
     <li className="flex items-start gap-4 py-4" data-testid={`menu-item-${item.id}`}>
+      <img
+        src={imgSrc}
+        alt={item.imageAlt || item.name}
+        onError={() => {
+          if (imgSrc !== "/images/menu/fallback.svg") setImgSrc("/images/menu/fallback.svg");
+        }}
+        className={cn("h-20 w-20 shrink-0 rounded-lg border bg-secondary object-cover", item.soldOut && "opacity-60 grayscale")}
+        data-testid={`menu-item-image-${item.id}`}
+      />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <VegMark veg={item.veg} />

@@ -15,6 +15,7 @@ import StallMenu from "@/pages/student/StallMenu";
 import Checkout from "@/pages/student/Checkout";
 import OrderTrack from "@/pages/student/OrderTrack";
 import Orders from "@/pages/student/Orders";
+import Token from "@/pages/student/Token";
 import Notifications from "@/pages/student/Notifications";
 import Dashboard from "@/pages/vendor/Dashboard";
 import Incoming from "@/pages/vendor/Incoming";
@@ -73,6 +74,7 @@ export default function App() {
               <Route path="/stalls" element={<Stalls />} />
               <Route path="/stalls/:stallId" element={<StallMenu />} />
               <Route path="/checkout" element={<Checkout />} />
+              <Route path="/token" element={<Token />} />
               <Route path="/orders" element={<Orders />} />
               <Route path="/orders/:orderId" element={<OrderTrack />} />
               <Route path="/alerts" element={<Alerts />} />

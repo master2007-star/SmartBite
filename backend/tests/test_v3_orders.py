@@ -485,3 +485,94 @@ class TestDemoModeSecurity:
         a_client = TestClient(admin_app)
         for sid in ("ccc", "sth", "cnb", "gng"):
             assert a_client.get("/api/vendor/orders", params={"stallId": sid}).status_code == 200
+
+
+class TestAdminRoleUpgrade:
+    def test_existing_student_with_verified_admin_email_becomes_admin_on_me(self, monkeypatch):
+        class FakeUsersCollection:
+            def __init__(self, initial):
+                self.docs = {d["user_id"]: dict(d) for d in initial}
+
+            async def find_one(self, query, projection=None):
+                doc = self.docs.get(query["user_id"])
+                return dict(doc) if doc else None
+
+            async def find_one_and_update(self, query, update, upsert=False, projection=None, return_document=None):
+                uid = query["user_id"]
+                doc = self.docs.get(uid)
+                if doc is None and upsert:
+                    doc = dict(update.get("$setOnInsert", {}))
+                    self.docs[uid] = doc
+                if doc is not None:
+                    doc.update(update.get("$set", {}))
+                return dict(doc) if doc else None
+
+        class FakeDB:
+            def __init__(self, initial):
+                self.users = FakeUsersCollection(initial)
+
+        fake_db = FakeDB([{"user_id": "user_admin_1", "role": "student", "email": "old@example.com", "name": "Old"}])
+        monkeypatch.setattr(server, "db", fake_db)
+        monkeypatch.setenv("ADMIN_EMAIL", "owner@gmail.com")
+        monkeypatch.setattr(
+            server,
+            "_clerk_user",
+            lambda uid: {
+                "first_name": "Campus",
+                "last_name": "Owner",
+                "email_addresses": [{"email_address": "owner@gmail.com", "verification": {"status": "verified"}}],
+            },
+        )
+        server.app.dependency_overrides[server.require_user] = lambda: {"user_id": "user_admin_1"}
+        try:
+            client = TestClient(server.app)
+            r = client.get("/api/me")
+            assert r.status_code == 200
+            data = r.json()
+            assert data["role"] == "admin"
+            assert data["email"] == "owner@gmail.com"
+            assert data["name"] == "Campus Owner"
+            assert fake_db.users.docs["user_admin_1"]["role"] == "admin"
+        finally:
+            server.app.dependency_overrides.clear()
+
+    def test_existing_vendor_not_downgraded_when_not_in_admin_email(self, monkeypatch):
+        class FakeUsersCollection:
+            def __init__(self, initial):
+                self.docs = {d["user_id"]: dict(d) for d in initial}
+
+            async def find_one(self, query, projection=None):
+                doc = self.docs.get(query["user_id"])
+                return dict(doc) if doc else None
+
+            async def find_one_and_update(self, query, update, upsert=False, projection=None, return_document=None):
+                uid = query["user_id"]
+                doc = self.docs.get(uid)
+                if doc is not None:
+                    doc.update(update.get("$set", {}))
+                return dict(doc) if doc else None
+
+        class FakeDB:
+            def __init__(self, initial):
+                self.users = FakeUsersCollection(initial)
+
+        fake_db = FakeDB([{"user_id": "user_vend_1", "role": "vendor", "email": "vendor@example.com", "name": "Chef"}])
+        monkeypatch.setattr(server, "db", fake_db)
+        monkeypatch.setenv("ADMIN_EMAIL", "owner@gmail.com")
+        monkeypatch.setattr(
+            server,
+            "_clerk_user",
+            lambda uid: {
+                "first_name": "Chef",
+                "last_name": "One",
+                "email_addresses": [{"email_address": "vendor@example.com", "verification": {"status": "verified"}}],
+            },
+        )
+        server.app.dependency_overrides[server.require_user] = lambda: {"user_id": "user_vend_1"}
+        try:
+            client = TestClient(server.app)
+            r = client.get("/api/me")
+            assert r.status_code == 200
+            assert r.json()["role"] == "vendor"
+        finally:
+            server.app.dependency_overrides.clear()
