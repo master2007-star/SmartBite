@@ -93,7 +93,11 @@ def _profile_and_admin(user_id: str) -> tuple[dict, bool]:
 async def current_member(user: dict = Depends(require_user)) -> dict:
     uid = user["user_id"]
     member = await db.users.find_one({"user_id": uid}, {"_id": 0})
-    profile, is_admin = await asyncio.to_thread(_profile_and_admin, uid)
+    try:
+        profile, is_admin = await asyncio.to_thread(_profile_and_admin, uid)
+    except Exception:  # noqa: BLE001 - Clerk profile lookup must not break /api/me
+        profile = {"email": (member or {}).get("email", ""), "name": (member or {}).get("name", "")}
+        is_admin = False
     existing_role = effective_role(member.get("role")) if (member and member.get("role")) else None
     if is_admin:
         role = "admin"
