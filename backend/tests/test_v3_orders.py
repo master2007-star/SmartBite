@@ -576,3 +576,39 @@ class TestAdminRoleUpgrade:
             assert r.json()["role"] == "vendor"
         finally:
             server.app.dependency_overrides.clear()
+
+    def test_me_falls_back_to_existing_member_when_clerk_profile_lookup_fails(self, monkeypatch):
+        class FakeUsersCollection:
+            def __init__(self, initial):
+                self.docs = {d["user_id"]: dict(d) for d in initial}
+
+            async def find_one(self, query, projection=None):
+                doc = self.docs.get(query["user_id"])
+                return dict(doc) if doc else None
+
+            async def find_one_and_update(self, query, update, upsert=False, projection=None, return_document=None):
+                uid = query["user_id"]
+                doc = self.docs.get(uid)
+                if doc is not None:
+                    doc.update(update.get("$set", {}))
+                return dict(doc) if doc else None
+
+        class FakeDB:
+            def __init__(self, initial):
+                self.users = FakeUsersCollection(initial)
+
+        def fail_lookup(uid):
+            raise RuntimeError("Clerk unavailable")
+
+        fake_db = FakeDB([{"user_id": "user_student_1", "role": "student", "email": "student@example.com", "name": "Student One"}])
+        monkeypatch.setattr(server, "db", fake_db)
+        monkeypatch.setattr(server, "_clerk_user", fail_lookup)
+        server.app.dependency_overrides[server.require_user] = lambda: {"user_id": "user_student_1"}
+        try:
+            client = TestClient(server.app)
+            r = client.get("/api/me")
+            assert r.status_code == 200
+            assert r.json()["role"] == "student"
+            assert r.json()["email"] == "student@example.com"
+        finally:
+            server.app.dependency_overrides.clear()
