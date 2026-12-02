@@ -512,6 +512,12 @@ class _StrictFakeUsersCollection:
             doc.update(set_fields)
         return dict(doc) if doc else None
 
+    async def update_one(self, query, update):
+        uid = query["user_id"]
+        doc = self.docs.get(uid)
+        if doc is not None and "$set" in update:
+            doc.update(update["$set"])
+
 
 class _StrictFakeDB:
     def __init__(self, initial):
@@ -631,3 +637,82 @@ class TestAdminRoleUpgrade:
         finally:
             monkeypatch.delenv("CORS_ORIGINS", raising=False)
             importlib.reload(server)
+
+
+class TestStudentTimetable:
+    def test_save_and_read_timetable_and_me_includes_timetable(self, monkeypatch):
+        fake_db = _StrictFakeDB([{"user_id": "user_tt_1", "role": "student", "email": "s@campus.edu", "name": "Student"}])
+        monkeypatch.setattr(server, "db", fake_db)
+        monkeypatch.setattr(
+            server,
+            "_clerk_user",
+            lambda uid: {
+                "first_name": "Student",
+                "last_name": "One",
+                "email_addresses": [{"email_address": "s@campus.edu", "verification": {"status": "verified"}}],
+            },
+        )
+        server.app.dependency_overrides[server.require_user] = lambda: {"user_id": "user_tt_1"}
+        try:
+            client = TestClient(server.app)
+            payload = {
+                "timetable": {
+                    "1": {
+                        "day": "Monday",
+                        "classes": [
+                            {"id": "c2", "name": "  Afternoon Lab  ", "start": "12:40", "end": "14:00"},
+                            {"id": "c1", "name": "  Morning Lecture ", "start": "09:00", "end": "11:50"},
+                        ],
+                    },
+                    "5": {
+                        "day": "Friday",
+                        "classes": [
+                            {"id": "f1", "name": "Systems", "start": "10:10", "end": "11:50"},
+                            {"id": "f2", "name": "Studio", "start": "11:50", "end": "13:05"},
+                        ],
+                    },
+                }
+            }
+            put_res = client.put("/api/me/timetable", json=payload)
+            assert put_res.status_code == 200
+            saved = put_res.json()["timetable"]
+            assert [c["name"] for c in saved["1"]["classes"]] == ["Morning Lecture", "Afternoon Lab"]
+            assert saved["0"] == {"day": "Sunday", "classes": []}
+            assert saved["6"] == {"day": "Saturday", "classes": []}
+
+            get_res = client.get("/api/me/timetable")
+            assert get_res.status_code == 200
+            assert get_res.json()["timetable"]["1"]["classes"][0]["start"] == "09:00"
+
+            me_res = client.get("/api/me")
+            assert me_res.status_code == 200
+            assert me_res.json()["timetable"]["5"]["classes"][1]["name"] == "Studio"
+        finally:
+            server.app.dependency_overrides.clear()
+
+    def test_invalid_time_rejected(self, monkeypatch):
+        fake_db = _StrictFakeDB([{"user_id": "user_tt_2", "role": "student", "email": "s2@campus.edu", "name": "S2"}])
+        monkeypatch.setattr(server, "db", fake_db)
+        monkeypatch.setattr(server, "_clerk_user", lambda uid: {"email_addresses": []})
+        server.app.dependency_overrides[server.require_user] = lambda: {"user_id": "user_tt_2"}
+        try:
+            client = TestClient(server.app)
+            bad_format = client.put(
+                "/api/me/timetable",
+                json={"timetable": {"1": {"classes": [{"name": "Math", "start": "25:99", "end": "26:00"}]}}},
+            )
+            assert bad_format.status_code == 422
+
+            end_before_start = client.put(
+                "/api/me/timetable",
+                json={"timetable": {"1": {"classes": [{"name": "Math", "start": "11:00", "end": "10:00"}]}}},
+            )
+            assert end_before_start.status_code == 422
+        finally:
+            server.app.dependency_overrides.clear()
+
+    def test_unauthenticated_timetable_returns_401(self):
+        server.app.dependency_overrides.clear()
+        client = TestClient(server.app)
+        assert client.get("/api/me/timetable").status_code in (401, 503)
+        assert client.put("/api/me/timetable", json={"timetable": {}}).status_code in (401, 503)
