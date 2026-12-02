@@ -39,9 +39,26 @@ function buildInitialStalls() {
   }));
 }
 
+const VALID_STALL_IDS = new Set(CATALOG_STALLS.map((s) => s.id));
+const VENDOR_STALL_STORAGE_KEY = "smartbite:vendorStallId";
+
+function resolveInitialVendorStall(me) {
+  const assigned = VALID_STALL_IDS.has(me?.assignedStallId) ? me.assignedStallId : VENDOR_STALL_ID;
+  if (!me?.canSwitchStall) return assigned;
+  try {
+    const saved = localStorage.getItem(VENDOR_STALL_STORAGE_KEY);
+    if (saved && VALID_STALL_IDS.has(saved)) return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return assigned;
+}
+
 export function OrderStoreProvider({ children }) {
   const me = useMe();
   const isVendor = isVendorRole(me?.role);
+  const canSwitchStall = Boolean(me?.canSwitchStall);
+  const [vendorStallId, setVendorStallIdState] = useState(() => resolveInitialVendorStall(me));
   const [stalls, setStalls] = useState(buildInitialStalls);
   const [orders, setOrders] = useState([]);
   const [settings, setSettings] = useState({});
@@ -52,6 +69,28 @@ export function OrderStoreProvider({ children }) {
   const prevOrdersRef = useRef([]);
   const initialLoadRef = useRef(true);
 
+  useEffect(() => {
+    if (!canSwitchStall) {
+      const assigned = VALID_STALL_IDS.has(me?.assignedStallId) ? me.assignedStallId : VENDOR_STALL_ID;
+      setVendorStallIdState(assigned);
+    }
+  }, [canSwitchStall, me?.assignedStallId]);
+
+  const setVendorStallId = useCallback(
+    (nextId) => {
+      if (!canSwitchStall || !VALID_STALL_IDS.has(nextId)) return;
+      try {
+        localStorage.setItem(VENDOR_STALL_STORAGE_KEY, nextId);
+      } catch {
+        // ignore storage errors
+      }
+      initialLoadRef.current = true;
+      prevOrdersRef.current = [];
+      setVendorStallIdState(nextId);
+    },
+    [canSwitchStall]
+  );
+
   const authHeaders = useCallback(async () => {
     const base = me?.authed ? await me.authed() : { headers: {} };
     return {
@@ -59,16 +98,16 @@ export function OrderStoreProvider({ children }) {
       "X-SmartBite-Role": me?.role || "student",
       "X-SmartBite-Student": me?.userId || "demo-student",
       "X-SmartBite-Name": me?.name || "Student",
-      "X-SmartBite-Stall": VENDOR_STALL_ID,
+      "X-SmartBite-Stall": vendorStallId,
     };
-  }, [me]);
+  }, [me, vendorStallId]);
 
   const refresh = useCallback(async () => {
     try {
       const headers = await authHeaders();
       const [catData, ordersData] = await Promise.all([
         smartbiteApi.getCatalog(headers),
-        isVendor ? smartbiteApi.vendorOrders(VENDOR_STALL_ID, headers) : smartbiteApi.listOrders({}, headers),
+        isVendor ? smartbiteApi.vendorOrders(vendorStallId, headers) : smartbiteApi.listOrders({}, headers),
       ]);
 
       const nextStalls = (catData?.stalls || []).map(mergeStall);
@@ -97,7 +136,7 @@ export function OrderStoreProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, [authHeaders, isVendor]);
+  }, [authHeaders, isVendor, vendorStallId]);
 
   useEffect(() => {
     refresh();
@@ -166,7 +205,7 @@ export function OrderStoreProvider({ children }) {
         await smartbiteApi.vendorUpdateMenu(
           action.itemId,
           {
-            stallId: action.stallId || VENDOR_STALL_ID,
+            stallId: action.stallId || vendorStallId,
             available: action.patch?.soldOut !== undefined ? !action.patch.soldOut : action.patch?.available,
             stock: action.patch?.stock,
           },
@@ -176,7 +215,7 @@ export function OrderStoreProvider({ children }) {
       case "SET_STALL_SETTINGS":
         await smartbiteApi.vendorUpdateSettings(
           {
-            stallId: action.stallId || VENDOR_STALL_ID,
+            stallId: action.stallId || vendorStallId,
             accepting: action.patch?.accepting,
             delayMinutes: action.patch?.delayMins,
           },
@@ -195,11 +234,11 @@ export function OrderStoreProvider({ children }) {
       default:
         return;
     }
-  }, [authHeaders, refresh]);
+  }, [authHeaders, refresh, vendorStallId]);
 
   const state = useMemo(
-    () => ({ stalls, orders, settings, notifications, loading, error, lastSyncedAt }),
-    [stalls, orders, settings, notifications, loading, error, lastSyncedAt]
+    () => ({ stalls, orders, settings, notifications, loading, error, lastSyncedAt, vendorStallId }),
+    [stalls, orders, settings, notifications, loading, error, lastSyncedAt, vendorStallId]
   );
 
   const value = useMemo(
@@ -213,8 +252,11 @@ export function OrderStoreProvider({ children }) {
       createOrder,
       submitPayment,
       verifyToken,
+      vendorStallId,
+      setVendorStallId,
+      canSwitchStall,
     }),
-    [state, dispatch, refresh, getSlots, validateCheckout, createOrder, submitPayment, verifyToken]
+    [state, dispatch, refresh, getSlots, validateCheckout, createOrder, submitPayment, verifyToken, vendorStallId, setVendorStallId, canSwitchStall]
   );
 
   return <OrderContext.Provider value={value}>{children}</OrderContext.Provider>;

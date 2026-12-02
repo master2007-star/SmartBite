@@ -3,7 +3,6 @@ import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useOrders } from "@/store/OrderStore";
-import { VENDOR_STALL_ID } from "@/data/catalog";
 import { sortByPickupTime } from "@/lib/orders";
 import { EmptyState, PageHeader } from "@/components/common";
 import { RejectDialog, Ticket } from "@/pages/vendor/Tickets";
@@ -21,9 +20,9 @@ export function IncomingActions({ order, onReject }) {
 }
 
 export default function Incoming() {
-  const { state, dispatch } = useOrders();
+  const { state, dispatch, vendorStallId } = useOrders();
   const [rejecting, setRejecting] = useState(null);
-  const list = sortByPickupTime(state.orders.filter((o) => o.stallId === VENDOR_STALL_ID && o.status === "received"));
+  const list = sortByPickupTime(state.orders.filter((o) => o.stallId === vendorStallId && o.status === "received"));
   const acceptAll = async () => {
     await Promise.all(list.map((o) => dispatch({ type: "ACCEPT", id: o.id })));
     toast(`${list.length} orders accepted`);

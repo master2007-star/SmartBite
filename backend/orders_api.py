@@ -131,7 +131,8 @@ class OrdersApi:
                 role = member.get("role") or "student"
                 student_id = member.get("user_id") or student_id
                 name = member.get("name") or member.get("email") or name
-                return {"role": role, "studentId": student_id, "name": name, "stallId": stall_id, "authed": True}
+                assigned_stall = (member.get("stall_id") or "ccc") if role == "vendor" else stall_id
+                return {"role": role, "studentId": student_id, "name": name, "stallId": assigned_stall, "authed": True}
             if not self.demo_mode:
                 raise HTTPException(status_code=401, detail="Not signed in")
         if not self.demo_mode:
@@ -144,6 +145,18 @@ class OrdersApi:
     def require_vendor(viewer: dict) -> None:
         if viewer["role"] not in VENDOR_ROLES:
             raise HTTPException(status_code=403, detail="Only the stall vendor can do this")
+
+    @staticmethod
+    def _vendor_stall(viewer: dict, requested: str | None = None) -> str:
+        if viewer["role"] == "vendor" and viewer.get("authed"):
+            assigned = viewer.get("stallId") or "ccc"
+            if requested and requested != assigned:
+                raise HTTPException(status_code=403, detail="You can only access your assigned stall")
+            return assigned
+        target = requested or viewer.get("stallId") or "ccc"
+        if target not in domain.STALLS:
+            raise HTTPException(status_code=404, detail="Unknown stall")
+        return target
 
     # ------------------------------------------------------------------ helpers
     @staticmethod
@@ -451,21 +464,22 @@ class OrdersApi:
             return {"order": _camel_order(updated)}
 
         @r.get("/vendor/orders")
-        async def vendor_orders(request: Request, stallId: str = Query("ccc"), status: str | None = Query(None)):
+        async def vendor_orders(request: Request, stallId: str | None = Query(None), status: str | None = Query(None)):
             viewer = await self.viewer(request)
             self.require_vendor(viewer)
-            rows = [o for o in await self._orders() if o.get("stall_id") == stallId]
+            target_stall = self._vendor_stall(viewer, stallId)
+            rows = [o for o in await self._orders() if o.get("stall_id") == target_stall]
             if status:
                 wanted = set(status.split(","))
                 rows = [o for o in rows if o.get("status") in wanted]
-            queue = domain.vendor_queue(rows, stallId)
+            queue = domain.vendor_queue(rows, target_stall)
             return {
                 "orders": [_camel_order(o) for o in rows],
                 "queue": [_camel_order(o) for o in queue],
                 "slots": [{"time": key, "label": domain.slot_label(key),
                            "count": len([o for o in queue if (o.get("slot") or {}).get("time") == key])}
                           for key in sorted({(o.get("slot") or {}).get("time") for o in queue if (o.get("slot") or {}).get("time")})],
-                "kitchen": domain.kitchen_load(rows, stallId),
+                "kitchen": domain.kitchen_load(rows, target_stall),
             }
 
         @r.post("/vendor/verify")
@@ -475,7 +489,7 @@ class OrdersApi:
             token = domain_normalise_token(body.get("token") or "")
             if not token:
                 raise HTTPException(status_code=422, detail="Enter a pickup token")
-            stall_id = body.get("stallId") or viewer["stallId"]
+            stall_id = self._vendor_stall(viewer, body.get("stallId"))
             async with self._create_lock:
                 order = await self.store.get_by_token(stall_id, token)
                 if order is None:
@@ -492,9 +506,7 @@ class OrdersApi:
         async def update_item(item_id: str, request: Request, body: dict = Body(...)):
             viewer = await self.viewer(request)
             self.require_vendor(viewer)
-            stall_id = body.get("stallId") or viewer["stallId"]
-            if stall_id not in domain.STALLS:
-                raise HTTPException(status_code=404, detail="Unknown stall")
+            stall_id = self._vendor_stall(viewer, body.get("stallId"))
             menu = {item["id"] for item in domain.STALLS[stall_id]["menu"]}
             if item_id not in menu:
                 raise HTTPException(status_code=404, detail="Unknown item")
@@ -520,7 +532,7 @@ class OrdersApi:
         async def update_settings(request: Request, body: dict = Body(...)):
             viewer = await self.viewer(request)
             self.require_vendor(viewer)
-            stall_id = body.get("stallId") or viewer["stallId"]
+            stall_id = self._vendor_stall(viewer, body.get("stallId"))
             patch: dict[str, Any] = {}
             if "accepting" in body:
                 patch["accepting"] = bool(body["accepting"])

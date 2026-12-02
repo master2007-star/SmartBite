@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useOrders } from "@/store/OrderStore";
-import { VENDOR_STALL_ID } from "@/data/catalog";
 import { STATUS_META } from "@/lib/orders";
 import { dateTimeOf, inr, timeOf } from "@/lib/format";
 import { Card, DemoTag, EmptyState, Pill, StatusPill } from "@/components/common";
@@ -60,8 +59,8 @@ function Actions({ order }) {
 
 export default function OrderDetail() {
   const { orderId } = useParams();
-  const { state } = useOrders();
-  const order = state.orders.find((o) => o.id === orderId && o.stallId === VENDOR_STALL_ID);
+  const { state, vendorStallId } = useOrders();
+  const order = state.orders.find((o) => o.id === orderId && o.stallId === vendorStallId);
   if (!order) return <EmptyState title="Order not found" testId="vendor-order-not-found" action={<Link to="/vendor/reports" className="text-brand underline">Back to reports</Link>} />;
 
   return (

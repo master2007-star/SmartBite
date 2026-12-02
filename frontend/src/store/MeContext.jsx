@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useAuth, useUser } from "@clerk/react";
 import axios from "axios";
+import { IS_DEMO_MODE } from "@/lib/env";
 
 const BACKEND_URL = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/+$/, "");
 const API = BACKEND_URL ? `${BACKEND_URL}/api` : "/api";
@@ -30,7 +31,20 @@ export function MeProvider({ children }) {
   }, [authed]);
 
   const name = user?.fullName || me?.name || user?.primaryEmailAddress?.emailAddress?.split("@")[0] || "Student";
-  const value = me ? { ...me, userId: me.user_id, name, email: me.email || user?.primaryEmailAddress?.emailAddress, authed, API } : null;
+  const assignedStallId = me?.stall_id || "ccc";
+  const canSwitchStall = me?.role === "admin" || IS_DEMO_MODE;
+  const value = me
+    ? {
+        ...me,
+        userId: me.user_id,
+        name,
+        email: me.email || user?.primaryEmailAddress?.emailAddress,
+        assignedStallId,
+        canSwitchStall,
+        authed,
+        API,
+      }
+    : null;
 
   if (error) return <p className="p-6 text-sm" data-testid="me-error">Could not load your profile. Refresh to try again.</p>;
   if (!value) return <FullLoader />;

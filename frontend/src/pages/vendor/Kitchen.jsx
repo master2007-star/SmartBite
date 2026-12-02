@@ -5,7 +5,6 @@ import { Clock, UserX } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useOrders } from "@/store/OrderStore";
-import { VENDOR_STALL_ID } from "@/data/catalog";
 import { sortByPickupTime } from "@/lib/orders";
 import { PageHeader, Pill } from "@/components/common";
 import { DelayPopover, Ticket } from "@/pages/vendor/Tickets";
@@ -46,9 +45,9 @@ function Column({ title, hint, orders, render, testId }) {
 }
 
 export default function Kitchen() {
-  const { state, dispatch } = useOrders();
+  const { state, dispatch, vendorStallId } = useOrders();
   const [groupBySlot, setGroupBySlot] = useState(true);
-  const mine = state.orders.filter((o) => o.stallId === VENDOR_STALL_ID);
+  const mine = state.orders.filter((o) => o.stallId === vendorStallId);
 
   const by = (s) => sortByPickupTime(mine.filter((o) => o.status === s));
 

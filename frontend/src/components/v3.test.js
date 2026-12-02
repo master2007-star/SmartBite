@@ -4,6 +4,8 @@ import { TokenCard } from "./TokenCard";
 import { OrderTimeline } from "./OrderTimeline";
 import { BreakCountdown } from "./BreakCountdown";
 import { WaitBlock } from "./common";
+import { StallSelector } from "./StallSelector";
+import { STALLS } from "../data/catalog";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -87,5 +89,30 @@ describe("SmartBite V3 components", () => {
     const vend = render(<WaitBlock info={{ min: 10, max: 14, source: "Vendor updated", sourceKind: "vendor" }} testId="w3" />);
     expect(vend.container.querySelector('[data-testid="w3-badge"]').textContent).toBe("VENDOR UPDATED");
     vend.unmount();
+  });
+
+  test("StallSelector allows admin/demo to switch between all 4 stalls and restricts normal vendor", () => {
+    const onChange = jest.fn();
+    const admin = render(
+      <StallSelector stalls={STALLS} value="ccc" onChange={onChange} canSwitch={true} testId="vendor-stall-selector" />
+    );
+    const select = admin.container.querySelector('[data-testid="vendor-stall-selector"]');
+    expect(select).not.toBeNull();
+    const options = Array.from(select.querySelectorAll("option")).map((o) => o.value);
+    expect(options).toEqual(["ccc", "sth", "cnb", "gng"]);
+
+    act(() => {
+      select.value = "sth";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(onChange).toHaveBeenCalledWith("sth");
+    admin.unmount();
+
+    const vendor = render(
+      <StallSelector stalls={STALLS} value="ccc" onChange={onChange} canSwitch={false} testId="vendor-stall-selector" />
+    );
+    expect(vendor.container.querySelector('[data-testid="vendor-stall-selector"]')).toBeNull();
+    expect(vendor.container.querySelector('[data-testid="vendor-assigned-stall"]').textContent).toContain("Campus Central Café");
+    vendor.unmount();
   });
 });

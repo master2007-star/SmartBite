@@ -4,7 +4,6 @@ import { ArrowRight } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useOrders } from "@/store/OrderStore";
-import { VENDOR_STALL_ID } from "@/data/catalog";
 import { inr, waitInfo } from "@/lib/format";
 import { sortByPickupTime } from "@/lib/orders";
 import { todayStats } from "@/lib/reports";
@@ -26,23 +25,40 @@ export const KpiRow = ({ items }) => (
 );
 
 export default function Dashboard() {
-  const { state, dispatch } = useOrders();
+  const { state, dispatch, vendorStallId, setVendorStallId, canSwitchStall } = useOrders();
   const [rejecting, setRejecting] = useState(null);
-  const stall = state.stalls.find((s) => s.id === VENDOR_STALL_ID);
-  const mine = state.orders.filter((o) => o.stallId === VENDOR_STALL_ID);
+  const stall = state.stalls.find((s) => s.id === vendorStallId) || state.stalls[0];
+  const mine = state.orders.filter((o) => o.stallId === vendorStallId);
   const s = todayStats(mine);
   const info = waitInfo(state, stall);
   const incoming = sortByPickupTime(mine.filter((o) => o.status === "received")).slice(0, 4);
-  const accepting = stall?.accepting !== false && state.settings[VENDOR_STALL_ID]?.accepting !== false;
+  const accepting = stall?.accepting !== false && state.settings[vendorStallId]?.accepting !== false;
   const active = mine.filter((o) => ["received", "accepted", "preparing", "ready"].includes(o.status)).length;
 
   return (
     <div data-testid="vendor-dashboard">
       <PageHeader title="Good to see you, chef" subtitle={`${stall.name} · ${stall.counter} · today`}
         action={
-          <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
-            <Switch id="accepting" checked={accepting} onCheckedChange={(v) => dispatch({ type: "SET_STALL_SETTINGS", stallId: VENDOR_STALL_ID, patch: { accepting: v } })} data-testid="accepting-orders-switch" />
-            <Label htmlFor="accepting" className="text-sm">{accepting ? "Accepting orders" : "Paused"}</Label>
+          <div className="flex flex-wrap items-center gap-2">
+            {canSwitchStall && (
+              <select
+                aria-label="Switch stall"
+                value={vendorStallId}
+                onChange={(e) => setVendorStallId(e.target.value)}
+                data-testid="dashboard-stall-selector"
+                className="h-10 rounded-lg border bg-card px-3 text-sm font-semibold text-foreground"
+              >
+                {state.stalls.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
+              <Switch id="accepting" checked={accepting} onCheckedChange={(v) => dispatch({ type: "SET_STALL_SETTINGS", stallId: vendorStallId, patch: { accepting: v } })} data-testid="accepting-orders-switch" />
+              <Label htmlFor="accepting" className="text-sm">{accepting ? "Accepting orders" : "Paused"}</Label>
+            </div>
           </div>
         } />
       <KpiRow items={[
@@ -71,7 +87,7 @@ export default function Dashboard() {
           <div>
             <h2 className="mb-3 text-base font-semibold md:text-lg">Activity</h2>
             <div className="max-h-[420px] overflow-y-auto">
-              <NotificationList viewer={{ audience: "vendor", stallId: VENDOR_STALL_ID }} linkFor={(n) => `/vendor/orders/${n.orderId}`} testId="vendor-activity" />
+              <NotificationList viewer={{ audience: "vendor", stallId: vendorStallId }} linkFor={(n) => `/vendor/orders/${n.orderId}`} testId="vendor-activity" />
             </div>
           </div>
         </section>
