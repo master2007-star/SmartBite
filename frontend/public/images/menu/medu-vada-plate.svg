@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <rect width="200" height="200" rx="20" fill="#ffedd5"/>
+  <circle cx="100" cy="86" r="48" fill="#ffffff" fill-opacity="0.72"/>
+  <text x="100" y="102" text-anchor="middle" font-size="54">🍩</text>
+  <text x="100" y="166" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#c2410c">Medu Vada</text>
+</svg>

@@ -44,15 +44,18 @@ export default function Landing() {
         </motion.div>
         <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, delay: 0.1 }} className="relative">
           <img src="/images/hero-dosa.jpg" alt="Masala dosa served with chutneys" className="aspect-[4/3] w-full rounded-2xl object-cover" />
-          <div className="absolute -bottom-6 left-4 right-4 flex items-center justify-between gap-4 rounded-xl border bg-white p-4 shadow-lg sm:left-8 sm:right-auto sm:w-80">
-            <div>
-              <p className="text-xs text-muted-foreground">Your pickup token</p>
-              <p className="font-token text-3xl font-bold">A-128</p>
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-muted-foreground">Counter 03</p>
-              <p className="text-sm font-semibold text-ok-fg">Ready in ~9 min</p>
-            </div>
+          <div
+            className="absolute -bottom-6 left-4 right-4 rounded-xl border bg-white p-4 shadow-lg sm:left-8 sm:right-auto sm:w-96"
+            data-testid="landing-pickup-card"
+          >
+            <p className="text-xs font-medium text-muted-foreground">Express campus pickup</p>
+            <p className="font-token text-3xl font-bold tracking-tight text-foreground" data-testid="landing-pickup-title">
+              SmartBite
+            </p>
+            <p className="mt-1 text-xs font-medium text-muted-foreground" data-testid="landing-token-proof">
+              Token <span className="font-semibold text-foreground">A-128</span> · Counter 03 ·{" "}
+              <span className="font-semibold text-ok-fg">Ready in ~9 min</span>
+            </p>
           </div>
         </motion.div>
       </main>

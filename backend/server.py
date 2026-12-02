@@ -93,15 +93,28 @@ def _profile_and_admin(user_id: str) -> tuple[dict, bool]:
 async def current_member(user: dict = Depends(require_user)) -> dict:
     uid = user["user_id"]
     member = await db.users.find_one({"user_id": uid}, {"_id": 0})
-    if member is None or not member.get("role"):
-        profile, is_admin = await asyncio.to_thread(_profile_and_admin, uid)
-        role = "admin" if is_admin else DEFAULT_ROLE
-        await db.users.update_one({"user_id": uid, "role": {"$in": [None, ""]}}, {"$set": {"role": role}})
-        member = await db.users.find_one_and_update(
-            {"user_id": uid}, {"$setOnInsert": {"user_id": uid, "role": role, **profile}},
-            upsert=True, projection={"_id": 0}, return_document=ReturnDocument.AFTER)
-    if member.get("env") != ENV:
-        await db.users.update_one({"user_id": uid}, {"$set": {"env": ENV}})
+    profile, is_admin = await asyncio.to_thread(_profile_and_admin, uid)
+    existing_role = effective_role(member.get("role")) if (member and member.get("role")) else None
+    if is_admin:
+        role = "admin"
+    elif existing_role:
+        role = existing_role
+    else:
+        role = DEFAULT_ROLE
+
+    updates = {"env": ENV, "role": role}
+    if profile.get("email"):
+        updates["email"] = profile["email"]
+    if profile.get("name"):
+        updates["name"] = profile["name"]
+
+    member = await db.users.find_one_and_update(
+        {"user_id": uid},
+        {"$set": updates, "$setOnInsert": {"user_id": uid, "email": profile.get("email", ""), "name": profile.get("name", "")}},
+        upsert=True,
+        projection={"_id": 0},
+        return_document=ReturnDocument.AFTER,
+    )
     return {**member, "env": ENV, "role": effective_role(member["role"])}
 
 
