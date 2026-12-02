@@ -2,8 +2,11 @@
 optional /api/__clerk production proxy (when ENABLE_CLERK_PROXY=true),
 and the require_user dependency for protected routes."""
 
+import logging
 import os
 from functools import lru_cache
+
+logger = logging.getLogger(__name__)
 
 import jwt
 import requests
@@ -117,7 +120,8 @@ def verify_session_token(token: str) -> dict:
     try:
         key = _jwks_client(_secret_key()).get_signing_key_from_jwt(token).key
         return jwt.decode(token, key=key, algorithms=["RS256"], leeway=5)
-    except jwt.PyJWTError:
+    except jwt.PyJWTError as exc:
+        logger.warning("Clerk token verification failed: %s", type(exc).__name__)
         raise HTTPException(status_code=401, detail="Invalid or expired session")
 
 
