@@ -21,7 +21,7 @@ export default function VendorShell() {
   const stall = state.stalls.find((s) => s.id === VENDOR_STALL_ID);
   const links = [
     { to: "/vendor", label: "Dashboard", icon: LayoutDashboard, id: "dashboard", end: true },
-    { to: "/vendor/incoming", label: "Incoming", icon: ClipboardList, id: "incoming", badge: count("placed") },
+    { to: "/vendor/incoming", label: "Incoming", icon: ClipboardList, id: "incoming", badge: count("received") },
     { to: "/vendor/kitchen", label: "Kitchen queue", icon: Flame, id: "kitchen", badge: kitchen },
     { to: "/vendor/verify", label: "Verify pickup", icon: ScanLine, id: "verify", badge: count("ready") },
     { to: "/vendor/menu", label: "Menu & stock", icon: UtensilsCrossed, id: "menu" },

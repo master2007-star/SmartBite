@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useOrders } from "@/store/OrderStore";
 import { VENDOR_STALL_ID } from "@/data/catalog";
+import { sortByPickupTime } from "@/lib/orders";
 import { EmptyState, PageHeader } from "@/components/common";
 import { RejectDialog, Ticket } from "@/pages/vendor/Tickets";
 
@@ -22,12 +23,15 @@ export function IncomingActions({ order, onReject }) {
 export default function Incoming() {
   const { state, dispatch } = useOrders();
   const [rejecting, setRejecting] = useState(null);
-  const list = state.orders.filter((o) => o.stallId === VENDOR_STALL_ID && o.status === "placed").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const acceptAll = () => { list.forEach((o) => dispatch({ type: "ACCEPT", id: o.id })); toast(`${list.length} orders accepted`); };
+  const list = sortByPickupTime(state.orders.filter((o) => o.stallId === VENDOR_STALL_ID && o.status === "received"));
+  const acceptAll = async () => {
+    await Promise.all(list.map((o) => dispatch({ type: "ACCEPT", id: o.id })));
+    toast(`${list.length} orders accepted`);
+  };
 
   return (
     <div data-testid="incoming-page">
-      <PageHeader title="Incoming orders" subtitle="Oldest first. Accept to send to the kitchen, or reject with a reason."
+      <PageHeader title="Incoming orders" subtitle="Sorted by pickup time. Accept to send to the kitchen, or reject with a reason."
         action={list.length > 1 && <Button variant="outline" onClick={acceptAll} data-testid="accept-all-button">Accept all ({list.length})</Button>} />
       {list.length ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

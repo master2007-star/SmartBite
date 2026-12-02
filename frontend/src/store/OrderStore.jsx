@@ -1,26 +1,222 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from "react";
-import { applyAction } from "@/lib/orders";
-import { buildSeed } from "@/data/seed";
-import { repository } from "@/services/repository";
-import { useMe } from "@/store/MeContext";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { STALLS as CATALOG_STALLS, VENDOR_STALL_ID } from "@/data/catalog";
+import { diffOrderNotifications, isMine, normaliseOrder } from "@/lib/orders";
+import { smartbiteApi } from "@/services/api";
+import { isVendorRole, useMe } from "@/store/MeContext";
 
 const OrderContext = createContext(null);
 
-// Shared role-based order state; persisted per browser and synced across tabs (demo "live" updates).
+const CATALOG_META = new Map(CATALOG_STALLS.map((s) => [s.id, s]));
+
+function mergeStall(apiStall) {
+  const meta = CATALOG_META.get(apiStall.id) || {};
+  const metaItems = new Map((meta.menu || []).map((m) => [m.id, m]));
+  return {
+    ...meta,
+    ...apiStall,
+    tagline: apiStall.tagline || meta.tagline || apiStall.location || "",
+    sample: apiStall.id !== "ccc",
+    menu: (apiStall.menu || []).map((item) => {
+      const mMeta = metaItems.get(item.id) || {};
+      return {
+        ...mMeta,
+        ...item,
+        category: item.category && item.category !== "Meals" ? item.category : mMeta.category || item.category || "Meals",
+        veg: mMeta.veg !== undefined ? mMeta.veg : item.veg !== false,
+        desc: item.desc || mMeta.desc || "",
+        available: item.available !== false && !item.soldOut,
+        soldOut: item.soldOut ?? item.available === false,
+      };
+    }),
+  };
+}
+
+function buildInitialStalls() {
+  return CATALOG_STALLS.map((s) => ({
+    ...s,
+    accepting: true,
+    menu: s.menu.map((m) => ({ ...m, available: !m.soldOut })),
+  }));
+}
+
 export function OrderStoreProvider({ children }) {
   const me = useMe();
-  const [state, dispatchRaw] = useReducer(applyAction, null, () => {
-    const saved = repository.load();
-    return saved?.version === 1 ? saved : buildSeed(me);
-  });
+  const isVendor = isVendorRole(me?.role);
+  const [stalls, setStalls] = useState(buildInitialStalls);
+  const [orders, setOrders] = useState([]);
+  const [settings, setSettings] = useState({});
+  const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
+  const prevOrdersRef = useRef([]);
+  const initialLoadRef = useRef(true);
 
-  useEffect(() => { repository.save(state); }, [state]);
-  useEffect(() => repository.subscribe((s) => dispatchRaw({ type: "HYDRATE", state: s })), []);
+  const authHeaders = useCallback(async () => {
+    const base = me?.authed ? await me.authed() : { headers: {} };
+    return {
+      ...(base.headers || {}),
+      "X-SmartBite-Role": me?.role || "student",
+      "X-SmartBite-Student": me?.userId || "demo-student",
+      "X-SmartBite-Name": me?.name || "Student",
+      "X-SmartBite-Stall": VENDOR_STALL_ID,
+    };
+  }, [me]);
 
-  const dispatch = useCallback((action) => dispatchRaw({ ...action, now: new Date().toISOString() }), []);
-  const resetDemo = useCallback(() => dispatchRaw({ type: "HYDRATE", state: buildSeed(me) }), [me]);
+  const refresh = useCallback(async () => {
+    try {
+      const headers = await authHeaders();
+      const [catData, ordersData] = await Promise.all([
+        smartbiteApi.getCatalog(headers),
+        isVendor ? smartbiteApi.vendorOrders(VENDOR_STALL_ID, headers) : smartbiteApi.listOrders({}, headers),
+      ]);
 
-  const value = useMemo(() => ({ state, dispatch, resetDemo }), [state, dispatch, resetDemo]);
+      const nextStalls = (catData?.stalls || []).map(mergeStall);
+      const nextSettings = {};
+      for (const s of nextStalls) {
+        nextSettings[s.id] = { accepting: s.accepting !== false, delayMins: s.delayMinutes || 0 };
+      }
+      const nextOrders = (ordersData?.orders || []).map(normaliseOrder);
+
+      if (!initialLoadRef.current) {
+        const newNotes = diffOrderNotifications(prevOrdersRef.current, nextOrders);
+        if (newNotes.length) {
+          setNotifications((prev) => [...newNotes, ...prev].slice(0, 200));
+        }
+      }
+      initialLoadRef.current = false;
+      prevOrdersRef.current = nextOrders;
+
+      setStalls(nextStalls);
+      setSettings(nextSettings);
+      setOrders(nextOrders);
+      setError(null);
+      setLastSyncedAt(new Date().toISOString());
+    } catch (err) {
+      setError(err?.response?.data?.detail || err?.message || "Failed to sync with SmartBite API");
+    } finally {
+      setLoading(false);
+    }
+  }, [authHeaders, isVendor]);
+
+  useEffect(() => {
+    refresh();
+    const id = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState !== "hidden") {
+        refresh();
+      }
+    }, 4000);
+    return () => clearInterval(id);
+  }, [refresh]);
+
+  const getSlots = useCallback(async (stallId) => {
+    const headers = await authHeaders();
+    return smartbiteApi.getSlots(stallId, headers);
+  }, [authHeaders]);
+
+  const validateCheckout = useCallback(async (body) => {
+    const headers = await authHeaders();
+    return smartbiteApi.validateCheckout(body, headers);
+  }, [authHeaders]);
+
+  const createOrder = useCallback(async (body) => {
+    const headers = await authHeaders();
+    const res = await smartbiteApi.createOrder(body, headers);
+    await refresh();
+    return res;
+  }, [authHeaders, refresh]);
+
+  const submitPayment = useCallback(async (orderId, body) => {
+    const headers = await authHeaders();
+    const res = await smartbiteApi.submitPayment(orderId, body, headers);
+    await refresh();
+    return res;
+  }, [authHeaders, refresh]);
+
+  const verifyToken = useCallback(async (body) => {
+    const headers = await authHeaders();
+    return smartbiteApi.vendorVerify(body, headers);
+  }, [authHeaders]);
+
+  const dispatch = useCallback(async (action) => {
+    const headers = await authHeaders();
+    switch (action.type) {
+      case "ACCEPT":
+        await smartbiteApi.vendorAction(action.id, "accept", {}, headers);
+        return refresh();
+      case "REJECT":
+        await smartbiteApi.vendorAction(action.id, "reject", { reason: action.reason }, headers);
+        return refresh();
+      case "START_PREP":
+        await smartbiteApi.vendorAction(action.id, "preparing", {}, headers);
+        return refresh();
+      case "READY":
+        await smartbiteApi.vendorAction(action.id, "ready", {}, headers);
+        return refresh();
+      case "COLLECT":
+        await smartbiteApi.vendorAction(action.id, "collect", { cashCollected: action.cash }, headers);
+        return refresh();
+      case "NO_SHOW":
+        await smartbiteApi.vendorAction(action.id, "no-show", { reason: action.reason }, headers);
+        return refresh();
+      case "DELAY":
+        await smartbiteApi.vendorAction(action.id, "delay", { minutes: action.mins, note: action.note }, headers);
+        return refresh();
+      case "UPDATE_ITEM":
+        await smartbiteApi.vendorUpdateMenu(
+          action.itemId,
+          {
+            stallId: action.stallId || VENDOR_STALL_ID,
+            available: action.patch?.soldOut !== undefined ? !action.patch.soldOut : action.patch?.available,
+            stock: action.patch?.stock,
+          },
+          headers
+        );
+        return refresh();
+      case "SET_STALL_SETTINGS":
+        await smartbiteApi.vendorUpdateSettings(
+          {
+            stallId: action.stallId || VENDOR_STALL_ID,
+            accepting: action.patch?.accepting,
+            delayMinutes: action.patch?.delayMins,
+          },
+          headers
+        );
+        return refresh();
+      case "REPORT_ISSUE":
+        await smartbiteApi.reportIssue(action.id, { type: action.issueType, note: action.note }, headers);
+        return refresh();
+      case "RESOLVE_ISSUE":
+        await smartbiteApi.vendorAction(action.id, "issue/resolve", { resolution: action.resolution, refund: action.refund }, headers);
+        return refresh();
+      case "MARK_READ":
+        setNotifications((prev) => prev.map((n) => (isMine(n, action.viewer) ? { ...n, read: true } : n)));
+        return;
+      default:
+        return;
+    }
+  }, [authHeaders, refresh]);
+
+  const state = useMemo(
+    () => ({ stalls, orders, settings, notifications, loading, error, lastSyncedAt }),
+    [stalls, orders, settings, notifications, loading, error, lastSyncedAt]
+  );
+
+  const value = useMemo(
+    () => ({
+      state,
+      dispatch,
+      refresh,
+      resetDemo: refresh,
+      getSlots,
+      validateCheckout,
+      createOrder,
+      submitPayment,
+      verifyToken,
+    }),
+    [state, dispatch, refresh, getSlots, validateCheckout, createOrder, submitPayment, verifyToken]
+  );
+
   return <OrderContext.Provider value={value}>{children}</OrderContext.Provider>;
 }
 

@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { useOrders } from "@/store/OrderStore";
 import { VENDOR_STALL_ID } from "@/data/catalog";
 import { inr, waitInfo } from "@/lib/format";
+import { sortByPickupTime } from "@/lib/orders";
 import { todayStats } from "@/lib/reports";
 import { Card, CrowdMeter, PageHeader, WaitBlock } from "@/components/common";
 import { NotificationList } from "@/pages/student/Notifications";
@@ -31,9 +32,9 @@ export default function Dashboard() {
   const mine = state.orders.filter((o) => o.stallId === VENDOR_STALL_ID);
   const s = todayStats(mine);
   const info = waitInfo(state, stall);
-  const incoming = mine.filter((o) => o.status === "placed").slice(-3).reverse();
-  const accepting = state.settings[VENDOR_STALL_ID]?.accepting !== false;
-  const active = mine.filter((o) => ["placed", "accepted", "preparing", "ready"].includes(o.status)).length;
+  const incoming = sortByPickupTime(mine.filter((o) => o.status === "received")).slice(0, 4);
+  const accepting = stall?.accepting !== false && state.settings[VENDOR_STALL_ID]?.accepting !== false;
+  const active = mine.filter((o) => ["received", "accepted", "preparing", "ready"].includes(o.status)).length;
 
   return (
     <div data-testid="vendor-dashboard">

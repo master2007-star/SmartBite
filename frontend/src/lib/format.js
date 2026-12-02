@@ -16,26 +16,38 @@ export const ago = (iso) => {
   return `${Math.floor(m / 60)} h ago`;
 };
 
-/** Wait estimate with a labelled source: live queue for the real stall, sample figures otherwise. */
+export const WAIT_BADGE_LABELS = {
+  live: "LIVE UPDATED",
+  estimated: "ESTIMATED",
+  vendor: "VENDOR UPDATED",
+};
+
+/** Wait estimate with a labelled source: prefers live backend `stall.wait`. */
 export function waitInfo(state, stall) {
-  if (stall.sample) {
-    return { min: stall.baseWait[0], max: stall.baseWait[1], crowd: stall.crowd, ahead: null, source: "Sample estimate (demo data)" };
+  if (!stall) return { min: 5, max: 9, crowd: "low", ahead: 0, source: "Estimated", sourceKind: "estimated" };
+  if (stall.wait && typeof stall.wait.min === "number") {
+    return stall.wait;
   }
-  const ahead = state.orders.filter((o) => o.stallId === stall.id && IN_QUEUE.includes(o.status)).length;
-  const delay = state.settings[stall.id]?.delayMins || 0;
+  const ahead = (state?.orders || []).filter((o) => o.stallId === stall.id && IN_QUEUE.includes(o.status)).length;
+  const delay = state?.settings?.[stall.id]?.delayMins || 0;
   const min = 4 + ahead * 2 + delay;
   const crowd = ahead <= 2 ? "low" : ahead <= 5 ? "moderate" : "high";
-  return { min, max: min + 4, crowd, ahead, source: `Live queue · ${ahead} order${ahead === 1 ? "" : "s"} ahead${delay ? ` · +${delay} min vendor delay` : ""}` };
+  const sourceKind = delay ? "vendor" : ahead > 0 ? "live" : "estimated";
+  const source = delay
+    ? `Vendor updated · +${delay} min kitchen delay`
+    : ahead > 0
+      ? `Live queue · ${ahead} order${ahead === 1 ? "" : "s"} ahead`
+      : "Estimated from today's average";
+  return { min, max: min + 4, crowd, ahead, source, sourceKind };
 }
 
-/** Next eight 15-minute pickup slots with sample capacity. */
+/** Fallback 15-minute slots when offline. */
 export function pickupSlots() {
   const start = new Date();
   start.setSeconds(0, 0);
   start.setMinutes(Math.ceil((start.getMinutes() + 15) / 15) * 15);
   return Array.from({ length: 8 }, (_, i) => {
     const t = new Date(start.getTime() + i * 15 * 60000);
-    const booked = (i * 3 + 5) % 9;
-    return { time: t.toISOString(), label: timeOf(t.toISOString()), left: Math.max(0, 8 - booked) };
+    return { time: t.toISOString(), label: timeOf(t.toISOString()), capacity: 6, booked: 0, left: 6, full: false, load: "low" };
   });
 }

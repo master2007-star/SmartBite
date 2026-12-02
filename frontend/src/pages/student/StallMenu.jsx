@@ -31,9 +31,12 @@ function ItemRow({ stall, item, paused }) {
   return (
     <li className="flex items-start gap-4 py-4" data-testid={`menu-item-${item.id}`}>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <VegMark veg={item.veg} />
           <p className={cn("font-semibold", item.soldOut && "text-muted-foreground")}>{item.name}</p>
+          <Pill tone={item.soldOut ? "bad" : "ok"} dot={false} className="px-1.5 py-0 text-[10px] font-bold uppercase" data-testid={`availability-badge-${item.id}`}>
+            {item.soldOut ? "SOLD OUT" : "AVAILABLE"}
+          </Pill>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">{item.desc}</p>
         <p className="mt-2 flex items-center gap-3 text-sm">

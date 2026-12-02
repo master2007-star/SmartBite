@@ -17,11 +17,27 @@ load_dotenv(ROOT_DIR / '.env')
 
 try:  # launched as `backend.server` (the default)
     from backend.clerk_auth import clerk_router, require_user
+    from backend.orders_api import build_router as build_orders_router
+    from backend.seed import seed_if_empty
+    from backend.store import MemoryStore, MongoStore
 except ModuleNotFoundError:  # launched from inside backend/ as `server`
     from clerk_auth import clerk_router, require_user
+    from orders_api import build_router as build_orders_router
+    from seed import seed_if_empty
+    from store import MemoryStore, MongoStore
 
-client = AsyncIOMotorClient(os.environ['MONGO_URL'])
-db = client[os.environ['DB_NAME']]
+# V3: the order book needs a database but the public demo must also run without one.
+# MONGO_URL missing/failing -> in-process store (single Render instance, demo data only).
+DEMO_MODE = os.environ.get("DEMO_MODE", "true").lower() != "false"
+client = None
+db = None
+store = MemoryStore()
+try:
+    client = AsyncIOMotorClient(os.environ['MONGO_URL'], serverSelectionTimeoutMS=4000)
+    db = client[os.environ['DB_NAME']]
+    store = MongoStore(db)
+except Exception:  # noqa: BLE001 - demo mode without a database
+    logging.getLogger(__name__).warning("MONGO_URL not configured; using in-memory order store")
 
 INDEXES: dict[str, list[IndexModel]] = {
     "users": [
@@ -103,7 +119,13 @@ class RoleIn(BaseModel):
 
 @api_router.get("/")
 async def root():
-    return {"message": "SmartBite API"}
+    return {"message": "SmartBite API", "version": "3.0"}
+
+
+@api_router.get("/health")
+async def health():
+    """Render prewarm / uptime probe. Must stay cheap and dependency-free."""
+    return {"status": "ok", "service": "SmartBite API", "version": "3.0"}
 
 
 @api_router.get("/me")
@@ -132,7 +154,29 @@ async def set_role(user_id: str, body: RoleIn, admin: dict = Depends(require_rol
     return {"user_id": user_id, "role": body.role}
 
 
+async def member_for_request(request):
+    """Bridge Clerk -> role for the V3 order API (None means: demo headers only)."""
+    try:  # local import keeps the package/bare-module duality in one place
+        from backend.clerk_auth import _secret_key
+    except ModuleNotFoundError:
+        from clerk_auth import _secret_key
+    auth = request.headers.get("authorization", "")
+    token = auth[7:] if auth.lower().startswith("bearer ") else request.cookies.get("__session", "")
+    if not token or not _secret_key():
+        return None
+    try:
+        user = require_user(request)
+        member = await current_member(user)
+        return {"user_id": member["user_id"], "role": member["role"],
+                "name": member.get("name") or member.get("email") or ""}
+    except HTTPException:
+        return None
+    except Exception:  # noqa: BLE001 - Clerk hiccup must not break the demo
+        return None
+
+
 app.include_router(api_router)
+app.include_router(build_orders_router(store, member_lookup=member_for_request, demo_mode=DEMO_MODE))
 app.include_router(clerk_router)
 
 _raw_origins = os.environ.get("CORS_ORIGINS", "")
@@ -153,9 +197,17 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(level
 
 @app.on_event("startup")
 async def startup():
-    for old, new in RETIRED_ROLES.items():
-        await db.users.update_many({"role": old}, {"$set": {"role": new}})
+    if db is not None:
+        for old, new in RETIRED_ROLES.items():
+            await db.users.update_many({"role": old}, {"$set": {"role": new}})
     app.state.index_task = asyncio.create_task(ensure_indexes())
+    try:
+        if isinstance(store, MongoStore):
+            await store.ensure_indexes()
+        if DEMO_MODE:
+            await seed_if_empty(store)
+    except Exception as exc:  # noqa: BLE001 - never block boot on demo data
+        logging.getLogger(__name__).warning("startup seed skipped: %s", exc)
 
 
 @app.on_event("shutdown")
@@ -163,4 +215,5 @@ async def shutdown_db_client():
     app.state.index_task.cancel()
     with suppress(asyncio.CancelledError):
         await app.state.index_task
-    client.close()
+    if client is not None:
+        client.close()

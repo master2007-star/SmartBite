@@ -1,0 +1,400 @@
+"""SmartBite V3 backend tests: slot capacity, sold-out, payments, idempotency,
+token verification and status sync. Runs against the real FastAPI app with an
+in-process store — no network, no database, no Clerk."""
+
+import os
+import sys
+import time
+
+import pytest
+
+os.environ.setdefault("MONGO_URL", "")
+os.environ.setdefault("DB_NAME", "smartbite_test")
+os.environ.setdefault("DEMO_MODE", "true")
+os.environ.setdefault("CLERK_SECRET_KEY", "")
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+import server  # noqa: E402
+from backend import orders_domain as domain  # noqa: E402
+from backend.store import MemoryStore  # noqa: E402
+from backend.orders_api import OrdersApi  # noqa: E402
+
+STUDENT = {"X-SmartBite-Role": "student", "X-SmartBite-Student": "test-student", "X-SmartBite-Name": "Test Student"}
+VENDOR = {"X-SmartBite-Role": "vendor", "X-SmartBite-Stall": "ccc"}
+OTHER_STUDENT = {"X-SmartBite-Role": "student", "X-SmartBite-Student": "other-student"}
+
+
+@pytest.fixture()
+def api():
+    """Fresh API + in-memory store for each test (no cross-test order bleed)."""
+    store = MemoryStore()
+    instance = OrdersApi(store, demomode=True) if False else OrdersApi(store, member_lookup=None, demo_mode=True)
+    from fastapi import FastAPI
+
+    app = FastAPI()
+    app.include_router(instance.router)
+    return TestClient(app), store
+
+
+def catalog(api_client):
+    r = api_client.get("/api/catalog", headers=STUDENT)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def items_for(api_client, stall_id="ccc", item_id="masala-dosa", qty=1):
+    stalls = catalog(api_client)["stalls"]
+    stall = next(s for s in stalls if s["id"] == stall_id)
+    item = next(i for i in stall["menu"] if i["id"] == item_id)
+    return [{"itemId": item_id, "qty": qty}], item
+
+
+def place(api_client, *, slot=None, items=None, method="upi", key=None, headers=STUDENT, stall="ccc"):
+    body = {
+        "stallId": stall,
+        "items": items or [{"itemId": "masala-dosa", "qty": 1}],
+        "slot": slot or {"type": "asap"},
+        "payment": {"method": method},
+    }
+    if key:
+        body["idempotencyKey"] = key
+    return api_client.post("/api/orders", json=body, headers=headers)
+
+
+# --------------------------------------------------------------------------- health
+class TestHealth:
+    def test_health_ok(self):
+        client = TestClient(server.app)
+        r = client.get("/api/health")
+        assert r.status_code == 200
+        assert r.json()["status"] == "ok"
+
+    def test_root_message(self):
+        client = TestClient(server.app)
+        assert client.get("/api/").json()["message"] == "SmartBite API"
+
+
+# --------------------------------------------------------------------------- discovery
+class TestDiscovery:
+    def test_catalog_wait_labels(self, api):
+        client, _ = api
+        data = catalog(client)
+        ccc = next(s for s in data["stalls"] if s["id"] == "ccc")
+        assert ccc["counter"] == "Counter 03"
+        assert ccc["wait"]["sourceKind"] in ("live", "estimated", "vendor")
+        coffee = next(i for i in ccc["menu"] if i["id"] == "cold-coffee")
+        assert coffee["soldOut"] and not coffee["available"]
+
+    def test_slots_have_capacity_and_load(self, api):
+        client, _ = api
+        slots = catalog(client)["slots"]
+        assert len(slots) == domain.SLOT_COUNT
+        assert all({"left", "capacity", "load", "full"} <= set(s) for s in slots)
+        assert all(s["capacity"] == domain.SLOT_CAPACITY for s in slots)
+
+
+# --------------------------------------------------------------------------- capacity
+class TestSlotCapacity:
+    def test_full_slot_is_rejected_and_suggests_next(self, api):
+        client, store = api
+        slot = catalog(client)["slots"][1]
+        # Fill the slot to capacity.
+        for index in range(domain.SLOT_CAPACITY):
+            r = place(client, slot={"type": "scheduled", "time": slot["time"]}, method="cash",
+                      headers={"X-SmartBite-Role": "student", "X-SmartBite-Student": f"filler-{index}"})
+            assert r.status_code == 200, r.text
+            assert r.json()["order"]["status"] == "received"
+
+        r = place(client, slot={"type": "scheduled", "time": slot["time"]}, method="cash")
+        payload = r.json()
+        assert payload["ok"] is False
+        codes = {e["code"] for e in payload["errors"]}
+        assert "slot_full" in codes
+        suggestion = payload["suggestions"]["slot"]
+        assert suggestion["time"] != slot["time"] and suggestion["left"] > 0
+
+    def test_validate_reports_next_best_slot(self, api):
+        client, _ = api
+        slot = catalog(client)["slots"][0]
+        for index in range(domain.SLOT_CAPACITY):
+            place(client, slot={"type": "scheduled", "time": slot["time"]}, method="cash",
+                  headers={"X-SmartBite-Role": "student", "X-SmartBite-Student": f"filler-{index}"})
+        r = client.post("/api/checkout/validate", headers=STUDENT, json={
+            "stallId": "ccc", "items": [{"itemId": "masala-dosa", "qty": 1}],
+            "slot": {"type": "scheduled", "time": slot["time"]}, "payment": {"method": "upi"}})
+        data = r.json()
+        assert data["ok"] is False
+        assert data["suggestions"]["slot"]["left"] > 0
+
+
+# --------------------------------------------------------------------------- stock
+class TestSoldOut:
+    def test_sold_out_item_is_blocked(self, api):
+        client, _ = api
+        r = place(client, items=[{"itemId": "cold-coffee", "qty": 1}])
+        payload = r.json()
+        assert payload["ok"] is False
+        assert any(e["code"] == "item_sold_out" for e in payload["errors"])
+
+    def test_stock_cannot_be_overbooked(self, api):
+        client, _ = api
+        r = place(client, items=[{"itemId": "paneer-rice-bowl", "qty": 99}])
+        payload = r.json()
+        assert payload["ok"] is False
+        assert any(e["code"] == "insufficient_stock" for e in payload["errors"])
+
+    def test_vendor_stock_toggle_syncs_to_student_menu(self, api):
+        client, _ = api
+        r = client.patch("/api/vendor/menu/masala-dosa", headers=VENDOR,
+                         json={"available": False, "stallId": "ccc"})
+        assert r.status_code == 200, r.text
+        assert r.json()["item"]["soldOut"] is True
+        ccc = next(s for s in catalog(client)["stalls"] if s["id"] == "ccc")
+        dosa = next(i for i in ccc["menu"] if i["id"] == "masala-dosa")
+        assert dosa["soldOut"] is True
+        blocked = place(client, items=[{"itemId": "masala-dosa", "qty": 1}]).json()
+        assert blocked["ok"] is False
+
+    def test_order_deducts_stock(self, api):
+        client, _ = api
+        before = next(i for i in next(s for s in catalog(client)["stalls"] if s["id"] == "ccc")["menu"]
+                      if i["id"] == "veg-sandwich")["stock"]
+        assert place(client, items=[{"itemId": "veg-sandwich", "qty": 2}]).json().get("ok") is not False
+        after = next(i for i in next(s for s in catalog(client)["stalls"] if s["id"] == "ccc")["menu"]
+                     if i["id"] == "veg-sandwich")["stock"]
+        assert after == before - 2
+
+
+# --------------------------------------------------------------------------- payments
+class TestPayments:
+    def test_upi_order_starts_processing_then_received(self, api):
+        client, _ = api
+        order = place(client).json()["order"]
+        assert order["status"] == "payment_processing"
+        assert order["payment"]["status"] == "processing"
+
+        paid = client.post(f"/api/orders/{order['id']}/payment", headers=STUDENT, json={"outcome": "success"}).json()
+        assert paid["order"]["status"] == "received"
+        assert paid["order"]["payment"]["status"] == "paid"
+
+    def test_failed_payment_can_retry(self, api):
+        client, _ = api
+        order = place(client).json()["order"]
+        failed = client.post(f"/api/orders/{order['id']}/payment", headers=STUDENT, json={"outcome": "failure"}).json()
+        assert failed["order"]["status"] == "payment_failed"
+        assert failed["order"]["payment"]["status"] == "failed"
+
+        retried = client.post(f"/api/orders/{order['id']}/payment", headers=STUDENT, json={"outcome": "success"}).json()
+        assert retried["order"]["status"] == "received"
+        assert len(retried["order"]["payment"]["attempts"]) >= 3
+
+    def test_cash_fallback_after_failure(self, api):
+        client, _ = api
+        order = place(client).json()["order"]
+        client.post(f"/api/orders/{order['id']}/payment", headers=STUDENT, json={"outcome": "failure"})
+        cash = client.post(f"/api/orders/{order['id']}/payment", headers=STUDENT, json={"outcome": "cash"}).json()
+        assert cash["order"]["status"] == "received"
+        assert cash["order"]["payment"]["method"] == "cash"
+        assert cash["order"]["payment"]["status"] == "pending"
+
+    def test_duplicate_payment_callback_is_idempotent(self, api):
+        client, _ = api
+        order = place(client).json()["order"]
+        client.post(f"/api/orders/{order['id']}/payment", headers=STUDENT, json={"outcome": "success"})
+        again = client.post(f"/api/orders/{order['id']}/payment", headers=STUDENT, json={"outcome": "success"}).json()
+        assert again.get("duplicate") is True
+        assert again["order"]["status"] == "received"
+
+
+# --------------------------------------------------------------------------- duplicate orders
+class TestDuplicateOrders:
+    def test_same_idempotency_key_returns_one_order(self, api):
+        client, store = api
+        first = place(client, key="tap-1").json()
+        second = place(client, key="tap-1").json()
+        assert first["order"]["id"] == second["order"]["id"]
+        assert second["duplicate"] is True
+
+    def test_double_tap_without_key_creates_one_order(self, api):
+        client, _ = api
+        a = place(client, method="cash").json()
+        b = place(client, method="cash").json()
+        assert a["order"]["id"] == b["order"]["id"]
+        assert b["duplicate"] is True
+        listed = client.get("/api/orders", headers=STUDENT).json()["orders"]
+        assert len([o for o in listed if o["stallId"] == "ccc"]) == 1
+
+    def test_different_basket_is_a_new_order(self, api):
+        client, _ = api
+        first = place(client, items=[{"itemId": "masala-dosa", "qty": 1}], method="cash").json()
+        second = place(client, items=[{"itemId": "veg-sandwich", "qty": 1}], method="cash").json()
+        assert first["order"]["id"] != second["order"]["id"]
+
+
+# --------------------------------------------------------------------------- lifecycle
+def make_ready(client):
+    order = place(client, method="cash").json()["order"]
+    oid = order["id"]
+    assert client.post(f"/api/orders/{oid}/accept", headers=VENDOR, json={}).status_code == 200
+    assert client.post(f"/api/orders/{oid}/preparing", headers=VENDOR, json={}).status_code == 200
+    assert client.post(f"/api/orders/{oid}/ready", headers=VENDOR, json={}).status_code == 200
+    return client.get(f"/api/orders/{oid}", headers=STUDENT).json()["order"]
+
+
+class TestLifecycle:
+    def test_vendor_accept_reject_with_reason(self, api):
+        client, _ = api
+        order = place(client, method="cash").json()["order"]
+        rejected = client.post(f"/api/orders/{order['id']}/reject", headers=VENDOR, json={"reason": "Item ran out"})
+        assert rejected.status_code == 200
+        assert rejected.json()["order"]["status"] == "rejected"
+        assert rejected.json()["order"]["rejectReason"] == "Item ran out"
+
+    def test_reject_requires_reason(self, api):
+        client, _ = api
+        order = place(client, method="cash").json()["order"]
+        assert client.post(f"/api/orders/{order['id']}/reject", headers=VENDOR, json={}).status_code == 422
+
+    def test_every_status_change_is_timestamped(self, api):
+        client, _ = api
+        order = make_ready(client)
+        history = order["history"]
+        assert [h["status"] for h in history] == ["received", "accepted", "preparing", "ready"]
+        assert all(h.get("at") for h in history)
+        times = [h["at"] for h in history]
+        assert times == sorted(times)
+
+    def test_student_view_matches_vendor_view(self, api):
+        client, _ = api
+        order = make_ready(client)
+        student = client.get(f"/api/orders/{order['id']}", headers=STUDENT).json()["order"]
+        vendor = client.get(f"/api/orders/{order['id']}", headers=VENDOR).json()["order"]
+        assert student["status"] == vendor["status"] == "ready"
+        assert student["updatedAt"] == vendor["updatedAt"]
+
+    def test_student_cannot_see_other_students_orders(self, api):
+        client, _ = api
+        order = place(client, method="cash").json()["order"]
+        assert client.get(f"/api/orders/{order['id']}", headers=OTHER_STUDENT).status_code == 404
+
+
+# --------------------------------------------------------------------------- handover
+class TestHandover:
+    def test_student_cannot_mark_collected(self, api):
+        client, _ = api
+        order = make_ready(client)
+        r = client.post(f"/api/orders/{order['id']}/collect", headers=STUDENT, json={"token": order["token"]})
+        assert r.status_code == 403
+        still = client.get(f"/api/orders/{order['id']}", headers=STUDENT).json()["order"]
+        assert still["status"] == "ready"
+        assert still.get("collectedAt") is None
+
+    def test_vendor_collects_after_verify(self, api):
+        client, _ = api
+        order = make_ready(client)
+        verify = client.post("/api/vendor/verify", headers=VENDOR, json={"token": order["token"], "collect": True}).json()
+        assert verify["result"] == "collected"
+        assert verify["order"]["status"] == "collected"
+        assert verify["order"]["collectedAt"]
+
+    def test_duplicate_token_scan_is_rejected(self, api):
+        client, _ = api
+        order = make_ready(client)
+        first = client.post("/api/vendor/verify", headers=VENDOR, json={"token": order["token"], "collect": True}).json()
+        assert first["result"] == "collected"
+        second = client.post("/api/vendor/verify", headers=VENDOR, json={"token": order["token"], "collect": True}).json()
+        assert second["result"] == "duplicate"
+        assert second["duplicate"] is True
+        third = client.post(f"/api/orders/{order['id']}/collect", headers=VENDOR, json={"token": order["token"]})
+        assert third.status_code == 200
+        assert third.json()["duplicate"] is True
+
+    def test_verify_rejects_unready_order(self, api):
+        client, _ = api
+        order = place(client, method="cash").json()["order"]
+        check = client.post("/api/vendor/verify", headers=VENDOR, json={"token": order["token"]}).json()
+        assert check["result"] == "not_ready"
+        assert check["order"]["status"] == "received"
+
+    def test_verify_unknown_token(self, api):
+        client, _ = api
+        assert client.post("/api/vendor/verify", headers=VENDOR, json={"token": "Z-999"}).json()["result"] == "not_found"
+
+    def test_token_normalisation(self, api):
+        client, _ = api
+        order = make_ready(client)
+        raw = order["token"].replace("-", "")
+        assert client.post("/api/vendor/verify", headers=VENDOR, json={"token": raw}).json()["result"] == "ok"
+
+    def test_pickup_card_is_read_only(self, api):
+        client, _ = api
+        order = make_ready(client)
+        card = client.get(f"/api/orders/{order['id']}/pickup", headers=STUDENT).json()
+        assert card["token"] == order["token"]
+        assert card["counter"] == "Counter 03"
+        assert card["canCollect"] is True
+        assert card["collectedBy"] == "vendor"
+
+
+# --------------------------------------------------------------------------- no-show
+class TestNoShow:
+    def test_no_show_restores_stock_and_notifies(self, api):
+        client, _ = api
+        order = make_ready(client)
+        before = next(i for i in next(s for s in catalog(client)["stalls"] if s["id"] == "ccc")["menu"]
+                      if i["id"] == "masala-dosa")["stock"]
+        moved = client.post(f"/api/orders/{order['id']}/no-show", headers=VENDOR,
+                            json={"reason": "Not collected in slot"}).json()["order"]
+        assert moved["status"] == "no_show"
+        assert moved["noShowAt"]
+        after = next(i for i in next(s for s in catalog(client)["stalls"] if s["id"] == "ccc")["menu"]
+                     if i["id"] == "masala-dosa")["stock"]
+        assert after == before + 1
+
+
+# --------------------------------------------------------------------------- vendor queue
+class TestVendorQueue:
+    def test_queue_sorted_by_pickup_time(self, api):
+        client, _ = api
+        slots = catalog(client)["slots"]
+        early, later = slots[1], slots[3]
+        place(client, slot={"type": "scheduled", "time": later["time"]}, method="cash")
+        place(client, slot={"type": "scheduled", "time": early["time"]}, method="cash")
+        queue = client.get("/api/vendor/orders", headers=VENDOR, params={"stallId": "ccc"}).json()["queue"]
+        times = [q["slot"]["time"] for q in queue if q["slot"]["time"]]
+        assert times == sorted(times)
+
+    def test_student_cannot_open_vendor_queue(self, api):
+        client, _ = api
+        assert client.get("/api/vendor/orders", headers=STUDENT).status_code == 403
+        assert client.post("/api/vendor/verify", headers=STUDENT, json={"token": "A-1"}).status_code == 403
+
+
+# --------------------------------------------------------------------------- domain units
+class TestDomainRules:
+    def test_transition_guard(self):
+        assert domain.can_transition("ready", "collected")
+        assert not domain.can_transition("received", "collected")
+        assert not domain.can_transition("collected", "ready")
+
+    def test_slot_bucketing(self):
+        assert domain.slot_time("2026-12-02T13:22:41Z") == "2026-12-02T13:15:00Z"
+
+    def test_token_normalise(self):
+        from backend.orders_api import domain_normalise_token
+
+        assert domain_normalise_token("a128") == "A-128"
+        assert domain_normalise_token(" A-128 ") == "A-128"
+
+    def test_next_available_slot_skips_full(self):
+        slots = [{"time": "1", "full": True, "left": 0}, {"time": "2", "full": False, "left": 2}]
+        assert domain.next_available_slot(slots)["time"] == "2"
+
+    def test_kitchen_load_levels(self):
+        orders = [{"stall_id": "ccc", "status": "preparing"} for _ in range(6)]
+        assert domain.kitchen_load(orders, "ccc")["level"] == "high"
