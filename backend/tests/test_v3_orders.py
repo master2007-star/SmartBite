@@ -461,3 +461,27 @@ class TestDemoModeSecurity:
         monkeypatch.setenv("DEMO_MODE", "true")
         reloaded = importlib.reload(server)
         assert reloaded.DEMO_MODE is True
+
+    def test_normal_vendor_scoped_to_assigned_stall_while_admin_can_switch(self):
+        from fastapi import FastAPI
+
+        async def vendor_member(_request):
+            return {"user_id": "clerk_vend_1", "role": "vendor", "name": "Stall Staff", "stall_id": "ccc"}
+
+        async def admin_member(_request):
+            return {"user_id": "clerk_admin_1", "role": "admin", "name": "Canteen Owner"}
+
+        store = MemoryStore()
+        vendor_app = FastAPI()
+        vendor_app.include_router(OrdersApi(store, member_lookup=vendor_member, demo_mode=False).router)
+        v_client = TestClient(vendor_app)
+
+        assert v_client.get("/api/vendor/orders", params={"stallId": "ccc"}).status_code == 200
+        assert v_client.get("/api/vendor/orders", params={"stallId": "sth"}).status_code == 403
+        assert v_client.patch("/api/vendor/menu/idli-vada", json={"stallId": "sth", "available": False}).status_code == 403
+
+        admin_app = FastAPI()
+        admin_app.include_router(OrdersApi(store, member_lookup=admin_member, demo_mode=False).router)
+        a_client = TestClient(admin_app)
+        for sid in ("ccc", "sth", "cnb", "gng"):
+            assert a_client.get("/api/vendor/orders", params={"stallId": sid}).status_code == 200

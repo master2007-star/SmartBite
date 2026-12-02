@@ -1,24 +1,25 @@
 import { Link, NavLink, Navigate, Outlet } from "react-router-dom";
 import { UserButton } from "@clerk/react";
-import { BarChart3, ClipboardList, Flame, LayoutDashboard, RotateCcw, ScanLine, Users, UtensilsCrossed } from "lucide-react";
+import { BarChart3, ClipboardList, Flame, LayoutDashboard, RefreshCw, ScanLine, Users, UtensilsCrossed } from "lucide-react";
 import { useOrders } from "@/store/OrderStore";
 import { isVendorRole, useMe } from "@/store/MeContext";
 import { Logo, useNotificationToasts } from "@/components/StudentShell";
 import { DemoTag } from "@/components/common";
-import { VENDOR_STALL_ID } from "@/data/catalog";
+import { StallSelector } from "@/components/StallSelector";
+import { IS_DEMO_MODE } from "@/lib/env";
 import { cn } from "@/lib/utils";
 
 export default function VendorShell() {
   const me = useMe();
-  const { state, resetDemo } = useOrders();
-  useNotificationToasts({ audience: "vendor", stallId: VENDOR_STALL_ID });
+  const { state, resetDemo, vendorStallId, setVendorStallId, canSwitchStall } = useOrders();
+  useNotificationToasts({ audience: "vendor", stallId: vendorStallId });
   if (!isVendorRole(me.role)) return <Navigate to="/stalls" replace />;
 
-  const mine = state.orders.filter((o) => o.stallId === VENDOR_STALL_ID);
+  const mine = state.orders.filter((o) => o.stallId === vendorStallId);
   const count = (s) => mine.filter((o) => o.status === s).length;
   const kitchen = count("accepted") + count("preparing");
   const issues = mine.filter((o) => o.issue?.status === "open").length;
-  const stall = state.stalls.find((s) => s.id === VENDOR_STALL_ID);
+  const stall = state.stalls.find((s) => s.id === vendorStallId) || state.stalls[0];
   const links = [
     { to: "/vendor", label: "Dashboard", icon: LayoutDashboard, id: "dashboard", end: true },
     { to: "/vendor/incoming", label: "Incoming", icon: ClipboardList, id: "incoming", badge: count("received") },
@@ -28,17 +29,30 @@ export default function VendorShell() {
     { to: "/vendor/reports", label: "Reports & issues", icon: BarChart3, id: "reports", badge: issues, alert: true },
     ...(me.role === "admin" ? [{ to: "/vendor/team", label: "Team", icon: Users, id: "team" }] : []),
   ];
-  const linkCls = ({ isActive }) => cn("flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150",
-    isActive ? "bg-brand-soft text-brand-ink" : "text-muted-foreground hover:bg-secondary hover:text-foreground");
-  const Badge = ({ l }) => (l.badge ? <span className={cn("ml-auto rounded-full px-1.5 text-[11px] font-semibold tnum", l.alert ? "bg-red-600 text-white" : "bg-foreground text-white")}>{l.badge}</span> : null);
+  const linkCls = ({ isActive }) =>
+    cn(
+      "flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150",
+      isActive ? "bg-brand-soft text-brand-ink" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+    );
+  const Badge = ({ l }) =>
+    l.badge ? (
+      <span className={cn("ml-auto rounded-full px-1.5 text-[11px] font-semibold tnum", l.alert ? "bg-red-600 text-white" : "bg-foreground text-white")}>
+        {l.badge}
+      </span>
+    ) : null;
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[248px_1fr]">
       <aside className="sticky top-0 hidden h-screen flex-col border-r bg-white px-4 py-5 lg:flex">
         <Logo to="/vendor" />
-        <div className="mt-6 rounded-lg border bg-secondary/60 px-3 py-2.5">
-          <p className="text-sm font-semibold">{stall.name}</p>
-          <p className="text-xs text-muted-foreground">{stall.counter} · Vendor console</p>
+        <div className="mt-6">
+          <StallSelector
+            stalls={state.stalls}
+            value={vendorStallId}
+            onChange={setVendorStallId}
+            canSwitch={canSwitchStall}
+            testId="vendor-stall-selector"
+          />
         </div>
         <nav className="mt-5 flex flex-col gap-1" aria-label="Vendor">
           {links.map((l) => (
@@ -48,21 +62,45 @@ export default function VendorShell() {
           ))}
         </nav>
         <div className="mt-auto space-y-2">
-          <DemoTag>Data stored in this browser</DemoTag>
-          <button onClick={resetDemo} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-secondary" data-testid="reset-demo-button">
-            <RotateCcw className="h-3.5 w-3.5" /> Reset demo data
+          {IS_DEMO_MODE && <DemoTag>Live API · Demo mode</DemoTag>}
+          <button
+            onClick={resetDemo}
+            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-secondary"
+            data-testid="reset-demo-button"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> Sync now
           </button>
         </div>
       </aside>
       <div className="min-w-0">
         <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur-sm">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
-            <div className="lg:hidden"><Logo to="/vendor" /></div>
+            <div className="flex items-center gap-2 lg:hidden">
+              <Logo to="/vendor" />
+            </div>
             <p className="hidden text-sm text-muted-foreground lg:block">
-              <span className="font-semibold text-foreground">{stall.name}</span> · {state.settings[VENDOR_STALL_ID]?.accepting === false ? "Paused for new orders" : "Accepting orders"}
+              <span className="font-semibold text-foreground" data-testid="vendor-header-stall-name">{stall?.name}</span> ·{" "}
+              {stall?.accepting === false || state.settings[vendorStallId]?.accepting === false ? "Paused for new orders" : "Accepting orders"}
             </p>
             <div className="flex items-center gap-3">
-              <Link to="/stalls" className="rounded-md border px-3 py-1.5 text-xs font-semibold hover:bg-secondary" data-testid="switch-to-student">Student view</Link>
+              {canSwitchStall && (
+                <select
+                  aria-label="Select stall"
+                  value={vendorStallId}
+                  onChange={(e) => setVendorStallId(e.target.value)}
+                  data-testid="vendor-mobile-stall-selector"
+                  className="rounded-md border bg-white px-2 py-1 text-xs font-semibold lg:hidden"
+                >
+                  {state.stalls.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <Link to="/stalls" className="rounded-md border px-3 py-1.5 text-xs font-semibold hover:bg-secondary" data-testid="switch-to-student">
+                Student view
+              </Link>
               <UserButton />
             </div>
           </div>

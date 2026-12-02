@@ -135,7 +135,13 @@ async def health():
 
 @api_router.get("/me")
 async def me(member: dict = Depends(current_member)):
-    return {"user_id": member["user_id"], "role": member["role"], "email": member.get("email", ""), "name": member.get("name", "")}
+    return {
+        "user_id": member["user_id"],
+        "role": member["role"],
+        "email": member.get("email", ""),
+        "name": member.get("name", ""),
+        "stall_id": member.get("stall_id") or "ccc",
+    }
 
 
 @api_router.get("/users")
@@ -173,7 +179,8 @@ async def member_for_request(request):
         user = require_user(request)
         member = await current_member(user)
         return {"user_id": member["user_id"], "role": member["role"],
-                "name": member.get("name") or member.get("email") or ""}
+                "name": member.get("name") or member.get("email") or "",
+                "stall_id": member.get("stall_id")}
     except HTTPException:
         return None
     except Exception:  # noqa: BLE001 - Clerk hiccup must not break the demo

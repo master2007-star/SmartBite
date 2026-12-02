@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useOrders } from "@/store/OrderStore";
-import { VENDOR_STALL_ID } from "@/data/catalog";
 import { IS_DEMO_MODE } from "@/lib/env";
 import { Card, DemoTag, PageHeader } from "@/components/common";
 import { PaymentPill, Ticket } from "@/pages/vendor/Tickets";
@@ -73,12 +72,12 @@ function Result({ verification, onCollect, onNoShow, busy }) {
 
 export default function Verify() {
   const [params] = useSearchParams();
-  const { state, dispatch, verifyToken } = useOrders();
+  const { state, dispatch, verifyToken, vendorStallId } = useOrders();
   const [value, setValue] = useState(params.get("token") || "");
   const [verification, setVerification] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const mine = state.orders.filter((o) => o.stallId === VENDOR_STALL_ID);
+  const mine = state.orders.filter((o) => o.stallId === vendorStallId);
   const ready = mine.filter((o) => o.status === "ready");
   const collected = mine.filter((o) => o.status === "collected").slice(0, 4);
 
@@ -88,7 +87,7 @@ export default function Verify() {
       if (!tokenInput) return;
       setBusy(true);
       try {
-        const res = await verifyToken({ stallId: VENDOR_STALL_ID, token: tokenInput });
+        const res = await verifyToken({ stallId: vendorStallId, token: tokenInput });
         setVerification(res);
       } catch (err) {
         const data = err?.response?.data;
@@ -105,7 +104,7 @@ export default function Verify() {
         setBusy(false);
       }
     },
-    [value, verifyToken]
+    [value, verifyToken, vendorStallId]
   );
 
   useEffect(() => {

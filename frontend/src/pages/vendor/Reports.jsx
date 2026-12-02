@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useOrders } from "@/store/OrderStore";
-import { VENDOR_STALL_ID } from "@/data/catalog";
 import { byHour, byItem, byPayment, todayStats } from "@/lib/reports";
 import { dateTimeOf, inr } from "@/lib/format";
 import { Card, DemoTag, PageHeader, Pill, StatusPill } from "@/components/common";
@@ -75,14 +74,15 @@ function OrdersTable({ orders }) {
 }
 
 export default function Reports() {
-  const { state } = useOrders();
-  const mine = state.orders.filter((o) => o.stallId === VENDOR_STALL_ID);
+  const { state, vendorStallId } = useOrders();
+  const stall = state.stalls.find((st) => st.id === vendorStallId) || state.stalls[0];
+  const mine = state.orders.filter((o) => o.stallId === vendorStallId);
   const s = todayStats(mine);
   const avgTicket = s.collected.length ? Math.round(s.revenue / s.collected.length) : 0;
 
   return (
     <div className="space-y-6" data-testid="reports-page">
-      <PageHeader title="Daily report" subtitle="Campus Central Café · today" action={<DemoTag>Includes generated sample history</DemoTag>} />
+      <PageHeader title="Daily report" subtitle={`${stall?.name || "Stall"} · today`} action={<DemoTag>Includes generated sample history</DemoTag>} />
       <KpiRow items={[
         { id: "r-revenue", label: "Revenue", value: inr(s.revenue) },
         { id: "r-orders", label: "Orders today", value: s.today.length },
@@ -95,7 +95,7 @@ export default function Reports() {
           <ResponsiveContainer><BarChart data={byHour(s.today)}><CartesianGrid vertical={false} stroke="#e5e7eb" /><XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} /><YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} width={28} /><Tooltip {...tip} /><Bar dataKey="orders" name="Orders" fill="#b43403" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer>
         </ChartCard>
         <ChartCard title="Revenue by item" testId="chart-revenue-item">
-          <ResponsiveContainer><BarChart data={byItem(s.today, VENDOR_STALL_ID)} layout="vertical" margin={{ left: 20 }}><CartesianGrid horizontal={false} stroke="#e5e7eb" /><XAxis type="number" tickLine={false} axisLine={false} fontSize={12} tickFormatter={(v) => `₹${v}`} /><YAxis type="category" dataKey="name" tickLine={false} axisLine={false} fontSize={12} width={110} /><Tooltip {...tip} formatter={(v) => inr(v)} /><Bar dataKey="revenue" name="Revenue" fill="#b43403" radius={[0, 4, 4, 0]} /></BarChart></ResponsiveContainer>
+          <ResponsiveContainer><BarChart data={byItem(s.today, vendorStallId)} layout="vertical" margin={{ left: 20 }}><CartesianGrid horizontal={false} stroke="#e5e7eb" /><XAxis type="number" tickLine={false} axisLine={false} fontSize={12} tickFormatter={(v) => `₹${v}`} /><YAxis type="category" dataKey="name" tickLine={false} axisLine={false} fontSize={12} width={110} /><Tooltip {...tip} formatter={(v) => inr(v)} /><Bar dataKey="revenue" name="Revenue" fill="#b43403" radius={[0, 4, 4, 0]} /></BarChart></ResponsiveContainer>
         </ChartCard>
         <ChartCard title="Payment methods" testId="chart-payments">
           <ResponsiveContainer><BarChart data={byPayment(s.today)}><CartesianGrid vertical={false} stroke="#e5e7eb" /><XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={12} /><YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} width={28} /><Tooltip {...tip} /><Bar dataKey="orders" name="Orders" fill="#0d9488" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer>
