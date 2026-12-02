@@ -50,10 +50,12 @@ describe("StudentShell navigation & admin console switch", () => {
         expect(typeof item.stock).toBe("number");
         expect(typeof item.soldOut).toBe("boolean");
         expect(item.desc).toBeTruthy();
-        expect(item.image).toMatch(/^\/images\//);
+        expect(item.image).toMatch(/^\/images\/menu\/[a-z0-9-]+\.(jpg|webp)$/);
+        expect(item.image).toBe(`/images/menu/${item.id}.jpg`);
         expect(item.imageAlt).toBeTruthy();
         const diskPath = path.join(__dirname, "../../public", item.image);
         expect(fs.existsSync(diskPath)).toBe(true);
+        expect(fs.statSync(diskPath).size).toBeGreaterThan(1000);
       }
     }
   });

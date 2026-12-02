@@ -22,7 +22,7 @@ export const STALLS = [
         soldOut: false,
         stock: 24,
         desc: "Grilled with mint chutney, cucumber and tomato",
-        image: "/images/menu/veg-sandwich.svg",
+        image: "/images/menu/veg-sandwich.jpg",
         imageAlt: "Grilled veg sandwich with mint chutney",
       },
       {
@@ -35,7 +35,7 @@ export const STALLS = [
         soldOut: false,
         stock: 30,
         desc: "Crisp dosa with potato masala, sambar and chutney",
-        image: "/images/hero-dosa.jpg",
+        image: "/images/menu/masala-dosa.jpg",
         imageAlt: "Crisp masala dosa served with sambar and chutneys",
       },
       {
@@ -48,7 +48,7 @@ export const STALLS = [
         soldOut: false,
         stock: 18,
         desc: "Paneer tikka over jeera rice with salad",
-        image: "/images/menu/paneer-rice-bowl.svg",
+        image: "/images/menu/paneer-rice-bowl.jpg",
         imageAlt: "Paneer tikka rice bowl with salad",
       },
       {
@@ -61,7 +61,7 @@ export const STALLS = [
         soldOut: true,
         stock: 0,
         desc: "Chilled, blended with ice cream",
-        image: "/images/menu/cold-coffee.svg",
+        image: "/images/menu/cold-coffee.jpg",
         imageAlt: "Chilled cold coffee topped with ice cream",
       },
       {
@@ -74,7 +74,7 @@ export const STALLS = [
         soldOut: false,
         stock: 20,
         desc: "Fluffy bhature with spiced chickpea curry and pickle",
-        image: "/images/menu/chole-bhature.svg",
+        image: "/images/menu/chole-bhature.jpg",
         imageAlt: "Chole bhature with spiced chickpea curry",
       },
       {
@@ -87,7 +87,7 @@ export const STALLS = [
         soldOut: false,
         stock: 22,
         desc: "Toasted sourdough slices with herb garlic butter and mozzarella",
-        image: "/images/menu/cheese-garlic-bread.svg",
+        image: "/images/menu/cheese-garlic-bread.jpg",
         imageAlt: "Toasted cheese garlic bread slices",
       },
       {
@@ -100,7 +100,7 @@ export const STALLS = [
         soldOut: false,
         stock: 25,
         desc: "Homestyle red kidney bean curry over steamed basmati rice",
-        image: "/images/menu/rajma-chawal.svg",
+        image: "/images/menu/rajma-chawal.jpg",
         imageAlt: "Rajma chawal bowl with steamed rice",
       },
       {
@@ -113,7 +113,7 @@ export const STALLS = [
         soldOut: false,
         stock: 30,
         desc: "Chilled Alphonso mango yogurt smoothie with cardamom",
-        image: "/images/menu/fresh-mango-lassi.svg",
+        image: "/images/menu/fresh-mango-lassi.jpg",
         imageAlt: "Chilled fresh mango lassi",
       },
     ],
@@ -140,7 +140,7 @@ export const STALLS = [
         soldOut: false,
         stock: 40,
         desc: "Two idli, one vada, sambar",
-        image: "/images/menu/idli-vada.svg",
+        image: "/images/menu/idli-vada.jpg",
         imageAlt: "Steamed idli and crispy vada with sambar",
       },
       {
@@ -153,7 +153,7 @@ export const STALLS = [
         soldOut: false,
         stock: 25,
         desc: "Tempered with peanuts and curry leaves",
-        image: "/images/menu/lemon-rice.svg",
+        image: "/images/menu/lemon-rice.jpg",
         imageAlt: "South Indian lemon rice with peanuts",
       },
       {
@@ -166,7 +166,7 @@ export const STALLS = [
         soldOut: false,
         stock: 60,
         desc: "Strong decoction with hot milk",
-        image: "/images/menu/filter-coffee.svg",
+        image: "/images/menu/filter-coffee.jpg",
         imageAlt: "Traditional South Indian filter coffee",
       },
       {
@@ -179,7 +179,7 @@ export const STALLS = [
         soldOut: false,
         stock: 22,
         desc: "Thick semolina pancake topped with onions, tomatoes and coriander",
-        image: "/images/menu/rava-uttapam.svg",
+        image: "/images/menu/rava-uttapam.jpg",
         imageAlt: "Rava uttapam topped with onions and tomatoes",
       },
       {
@@ -192,7 +192,7 @@ export const STALLS = [
         soldOut: false,
         stock: 20,
         desc: "Comforting rice and moong dal tempered with ghee, pepper and cashews",
-        image: "/images/menu/ghee-pongal.svg",
+        image: "/images/menu/ghee-pongal.jpg",
         imageAlt: "Hot ghee pongal with cashews",
       },
       {
@@ -205,7 +205,7 @@ export const STALLS = [
         soldOut: false,
         stock: 35,
         desc: "Two crispy lentil doughnuts served with coconut chutney and sambar",
-        image: "/images/menu/medu-vada-plate.svg",
+        image: "/images/menu/medu-vada-plate.jpg",
         imageAlt: "Crispy medu vada plate with chutney",
       },
       {
@@ -218,7 +218,7 @@ export const STALLS = [
         soldOut: false,
         stock: 28,
         desc: "Cool yogurt rice tempered with mustard seeds, curry leaves and pomegranate",
-        image: "/images/menu/curd-rice.svg",
+        image: "/images/menu/curd-rice.jpg",
         imageAlt: "Tempered curd rice bowl",
       },
       {
@@ -231,7 +231,7 @@ export const STALLS = [
         soldOut: false,
         stock: 50,
         desc: "Spiced chaas with roasted cumin, ginger and fresh coriander",
-        image: "/images/menu/buttermilk.svg",
+        image: "/images/menu/buttermilk.jpg",
         imageAlt: "Chilled spiced buttermilk",
       },
     ],
@@ -258,7 +258,7 @@ export const STALLS = [
         soldOut: false,
         stock: 80,
         desc: "Ginger and cardamom",
-        image: "/images/menu/masala-chai.svg",
+        image: "/images/menu/masala-chai.jpg",
         imageAlt: "Hot ginger cardamom masala chai",
       },
       {
@@ -271,7 +271,7 @@ export const STALLS = [
         soldOut: false,
         stock: 50,
         desc: "With tamarind chutney",
-        image: "/images/menu/samosa.svg",
+        image: "/images/menu/samosa.jpg",
         imageAlt: "Two crispy samosas with tamarind chutney",
       },
       {
@@ -284,7 +284,7 @@ export const STALLS = [
         soldOut: false,
         stock: 30,
         desc: "Soft bun with butter",
-        image: "/images/menu/bun-maska.svg",
+        image: "/images/menu/bun-maska.jpg",
         imageAlt: "Soft toasted bun maska with butter",
       },
       {
@@ -297,7 +297,7 @@ export const STALLS = [
         soldOut: false,
         stock: 45,
         desc: "Mumbai-style spiced potato fritter in a soft pav with garlic chutney",
-        image: "/images/menu/vada-pav.svg",
+        image: "/images/menu/vada-pav.jpg",
         imageAlt: "Mumbai style vada pav with garlic chutney",
       },
       {
@@ -310,7 +310,7 @@ export const STALLS = [
         soldOut: false,
         stock: 30,
         desc: "Flattened rice cooked with peanuts, turmeric, lemon and sev",
-        image: "/images/menu/poha-bowl.svg",
+        image: "/images/menu/poha-bowl.jpg",
         imageAlt: "Hot poha bowl garnished with sev and peanuts",
       },
       {
@@ -323,7 +323,7 @@ export const STALLS = [
         soldOut: false,
         stock: 25,
         desc: "Hot masala noodles topped with melted cheddar and sweet corn",
-        image: "/images/menu/cheese-maggi.svg",
+        image: "/images/menu/cheese-maggi.jpg",
         imageAlt: "Hot cheese masala Maggi noodles",
       },
       {
@@ -336,7 +336,7 @@ export const STALLS = [
         soldOut: false,
         stock: 30,
         desc: "Stuffed potato bread fritter served with mint-tamarind chutney",
-        image: "/images/menu/bread-pakora.svg",
+        image: "/images/menu/bread-pakora.jpg",
         imageAlt: "Crispy stuffed bread pakora",
       },
       {
@@ -349,7 +349,7 @@ export const STALLS = [
         soldOut: false,
         stock: 45,
         desc: "Soothing hot black tea brewed with crushed ginger and fresh lemon",
-        image: "/images/menu/ginger-lemon-tea.svg",
+        image: "/images/menu/ginger-lemon-tea.jpg",
         imageAlt: "Hot ginger lemon tea",
       },
     ],
@@ -376,7 +376,7 @@ export const STALLS = [
         soldOut: false,
         stock: 20,
         desc: "Tandoori chicken, onions, mint mayo",
-        image: "/images/menu/chicken-wrap.svg",
+        image: "/images/menu/chicken-wrap.jpg",
         imageAlt: "Grilled tandoori chicken wrap",
       },
       {
@@ -389,7 +389,7 @@ export const STALLS = [
         soldOut: false,
         stock: 15,
         desc: "Greens, chickpeas, lemon dressing",
-        image: "/images/menu/garden-salad.svg",
+        image: "/images/menu/garden-salad.jpg",
         imageAlt: "Fresh garden salad with chickpeas",
       },
       {
@@ -402,7 +402,7 @@ export const STALLS = [
         soldOut: false,
         stock: 40,
         desc: "Sweet or salted",
-        image: "/images/menu/lime-soda.svg",
+        image: "/images/menu/lime-soda.jpg",
         imageAlt: "Chilled fresh lime soda",
       },
       {
@@ -415,7 +415,7 @@ export const STALLS = [
         soldOut: false,
         stock: 22,
         desc: "Char-grilled paneer cubes with mint yogurt and crunchy slaw in a tortilla",
-        image: "/images/menu/paneer-tikka-wrap.svg",
+        image: "/images/menu/paneer-tikka-wrap.jpg",
         imageAlt: "Grilled paneer tikka wrap",
       },
       {
@@ -428,7 +428,7 @@ export const STALLS = [
         soldOut: false,
         stock: 30,
         desc: "Crispy skin-on fries tossed in smoky peri-peri spice mix",
-        image: "/images/menu/peri-peri-fries.svg",
+        image: "/images/menu/peri-peri-fries.jpg",
         imageAlt: "Crispy peri-peri spiced fries",
       },
       {
@@ -441,7 +441,7 @@ export const STALLS = [
         soldOut: false,
         stock: 16,
         desc: "Quinoa, roasted chickpeas, avocado, bell peppers and tahini dressing",
-        image: "/images/menu/quinoa-protein-bowl.svg",
+        image: "/images/menu/quinoa-protein-bowl.jpg",
         imageAlt: "Quinoa protein bowl with roasted chickpeas",
       },
       {
@@ -454,7 +454,7 @@ export const STALLS = [
         soldOut: false,
         stock: 14,
         desc: "Herb-grilled chicken breast over crisp greens with honey-mustard dressing",
-        image: "/images/menu/grilled-chicken-salad.svg",
+        image: "/images/menu/grilled-chicken-salad.jpg",
         imageAlt: "Grilled chicken salad with greens",
       },
       {
@@ -467,7 +467,7 @@ export const STALLS = [
         soldOut: false,
         stock: 35,
         desc: "Freshly pressed watermelon juice with mint and a hint of black salt",
-        image: "/images/menu/watermelon-cooler.svg",
+        image: "/images/menu/watermelon-cooler.jpg",
         imageAlt: "Chilled fresh watermelon cooler",
       },
     ],
