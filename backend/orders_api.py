@@ -106,7 +106,7 @@ def _checkout_payload(result: dict) -> dict:
 
 
 class OrdersApi:
-    def __init__(self, store, member_lookup: Callable | None = None, demo_mode: bool = True) -> None:
+    def __init__(self, store, member_lookup: Callable | None = None, demo_mode: bool = False) -> None:
         self.store = store
         self.member_lookup = member_lookup
         self.demo_mode = demo_mode
@@ -134,6 +134,8 @@ class OrdersApi:
                 return {"role": role, "studentId": student_id, "name": name, "stallId": stall_id, "authed": True}
             if not self.demo_mode:
                 raise HTTPException(status_code=401, detail="Not signed in")
+        if not self.demo_mode:
+            raise HTTPException(status_code=401, detail="Not signed in")
         if role not in ("student", *VENDOR_ROLES):
             role = "student"
         return {"role": role, "studentId": student_id, "name": name, "stallId": stall_id, "authed": False}
@@ -593,5 +595,5 @@ def domain_normalise_token(value: str) -> str:
     return token
 
 
-def build_router(store, member_lookup: Callable | None = None, demo_mode: bool = True) -> APIRouter:
+def build_router(store, member_lookup: Callable | None = None, demo_mode: bool = False) -> APIRouter:
     return OrdersApi(store, member_lookup=member_lookup, demo_mode=demo_mode).router

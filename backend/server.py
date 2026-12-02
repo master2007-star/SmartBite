@@ -28,7 +28,7 @@ except ModuleNotFoundError:  # launched from inside backend/ as `server`
 
 # V3: the order book needs a database but the public demo must also run without one.
 # MONGO_URL missing/failing -> in-process store (single Render instance, demo data only).
-DEMO_MODE = os.environ.get("DEMO_MODE", "true").lower() != "false"
+DEMO_MODE = os.environ.get("DEMO_MODE", "false").strip().lower() == "true"
 client = None
 db = None
 store = MemoryStore()

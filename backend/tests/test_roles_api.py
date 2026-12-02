@@ -4,8 +4,8 @@ import pytest
 import requests
 from dotenv import dotenv_values
 
-BASE_URL = dotenv_values("/app/frontend/.env")["REACT_APP_BACKEND_URL"].rstrip("/")
-SECRET = dotenv_values("/app/backend/.env")["CLERK_SECRET_KEY"]
+BASE_URL = (os.environ.get("REACT_APP_BACKEND_URL") or dotenv_values("/app/frontend/.env").get("REACT_APP_BACKEND_URL") or "").rstrip("/")
+SECRET = os.environ.get("CLERK_SECRET_KEY") or dotenv_values("/app/backend/.env").get("CLERK_SECRET_KEY") or ""
 CH = {"Authorization": f"Bearer {SECRET}", "User-Agent": "emergent-test"}
 
 STUDENT = "user_3MpzhLA42Rbs23MJbE0kyqOoOyy"
@@ -14,6 +14,8 @@ OWNER = "user_3MpzhV9HkjyduRiST1rIsAynUsA"
 
 
 def token_for(user_id):
+    if not SECRET:
+        pytest.skip("CLERK_SECRET_KEY not set")
     s = requests.post("https://api.clerk.com/v1/sessions", json={"user_id": user_id}, headers=CH, timeout=15)
     assert s.status_code == 200, s.text
     t = requests.post(f"https://api.clerk.com/v1/sessions/{s.json()['id']}/tokens", json={}, headers=CH, timeout=15)

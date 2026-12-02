@@ -398,3 +398,66 @@ class TestDomainRules:
     def test_kitchen_load_levels(self):
         orders = [{"stall_id": "ccc", "status": "preparing"} for _ in range(6)]
         assert domain.kitchen_load(orders, "ccc")["level"] == "high"
+
+
+# --------------------------------------------------------------------------- demo mode security
+class TestDemoModeSecurity:
+    def test_unauthenticated_vendor_header_rejected_when_demo_mode_false(self):
+        from fastapi import FastAPI
+
+        store = MemoryStore()
+        # Default demo_mode is False
+        instance = OrdersApi(store, member_lookup=None)
+        assert instance.demo_mode is False
+        app = FastAPI()
+        app.include_router(instance.router)
+        client = TestClient(app)
+
+        assert client.get("/api/vendor/orders", headers=VENDOR).status_code == 401
+        assert client.post("/api/vendor/verify", headers=VENDOR, json={"token": "A-128"}).status_code == 401
+        assert client.patch("/api/vendor/menu/veg-sandwich", headers=VENDOR, json={"available": False}).status_code == 401
+        assert client.get("/api/orders", headers=STUDENT).status_code == 401
+        assert client.get("/api/catalog", headers=VENDOR).status_code == 401
+
+    def test_unauthenticated_with_member_lookup_none_rejects_vendor_header(self):
+        from fastapi import FastAPI
+
+        async def no_member(_request):
+            return None
+
+        store = MemoryStore()
+        app = FastAPI()
+        app.include_router(OrdersApi(store, member_lookup=no_member, demo_mode=False).router)
+        client = TestClient(app)
+
+        assert client.get("/api/vendor/orders", headers=VENDOR).status_code == 401
+        assert client.post("/api/orders", headers=STUDENT, json={"stallId": "ccc", "items": []}).status_code == 401
+
+    def test_authenticated_student_cannot_escalate_with_vendor_header(self):
+        from fastapi import FastAPI
+
+        async def student_member(_request):
+            return {"user_id": "clerk_stu_1", "role": "student", "name": "Real Student"}
+
+        store = MemoryStore()
+        app = FastAPI()
+        app.include_router(OrdersApi(store, member_lookup=student_member, demo_mode=False).router)
+        client = TestClient(app)
+
+        assert client.get("/api/vendor/orders", headers=VENDOR).status_code == 403
+        assert client.get("/api/orders", headers=VENDOR).status_code == 200
+
+    def test_server_demo_mode_defaults_to_false(self, monkeypatch):
+        import importlib
+
+        monkeypatch.delenv("DEMO_MODE", raising=False)
+        reloaded = importlib.reload(server)
+        assert reloaded.DEMO_MODE is False
+
+        monkeypatch.setenv("DEMO_MODE", "false")
+        reloaded = importlib.reload(server)
+        assert reloaded.DEMO_MODE is False
+
+        monkeypatch.setenv("DEMO_MODE", "true")
+        reloaded = importlib.reload(server)
+        assert reloaded.DEMO_MODE is True
