@@ -48,7 +48,7 @@ function Actions({ order }) {
   const go = (type, msg) => { dispatch({ type, id: order.id }); toast(`${order.token} ${msg}`); };
   return (
     <div className="flex flex-wrap gap-2" data-testid="order-actions">
-      {order.status === "placed" && <><Button className="bg-brand hover:bg-brand/90" onClick={() => go("ACCEPT", "accepted")} data-testid="detail-accept">Accept</Button><Button variant="outline" onClick={() => setRejecting(true)} data-testid="detail-reject">Reject</Button></>}
+      {order.status === "received" && <><Button className="bg-brand hover:bg-brand/90" onClick={() => go("ACCEPT", "accepted")} data-testid="detail-accept">Accept</Button><Button variant="outline" onClick={() => setRejecting(true)} data-testid="detail-reject">Reject</Button></>}
       {order.status === "accepted" && <Button className="bg-brand hover:bg-brand/90" onClick={() => go("START_PREP", "started")} data-testid="detail-start">Start prep</Button>}
       {order.status === "preparing" && <Button className="bg-emerald-700 hover:bg-emerald-800" onClick={() => go("READY", "marked ready")} data-testid="detail-ready">Mark ready</Button>}
       {["accepted", "preparing"].includes(order.status) && <DelayPopover order={order} />}

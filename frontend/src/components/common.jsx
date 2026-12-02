@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { FlaskConical, Inbox } from "lucide-react";
 import { STATUS_META } from "@/lib/orders";
+import { WAIT_BADGE_LABELS } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const TONES = {
@@ -47,12 +48,29 @@ export const CrowdMeter = ({ level, testId }) => {
   );
 };
 
-export const WaitBlock = ({ info, testId }) => (
-  <div data-testid={testId}>
-    <p className="text-lg font-semibold tnum leading-tight">{info.min}–{info.max} min</p>
-    <p className="text-xs text-muted-foreground">{info.source}</p>
-  </div>
-);
+const WAIT_TONE = { live: "ok", estimated: "neutral", vendor: "warn" };
+
+export const WaitBlock = ({ info, testId }) => {
+  const kind = info?.sourceKind || "estimated";
+  const badge = WAIT_BADGE_LABELS[kind] || "ESTIMATED";
+  return (
+    <div data-testid={testId}>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-lg font-semibold tnum leading-tight">{info.min}–{info.max} min</p>
+        <span
+          className={cn(
+            "inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wider uppercase",
+            TONES[WAIT_TONE[kind] || "neutral"]
+          )}
+          data-testid={testId ? `${testId}-badge` : "wait-source-badge"}
+        >
+          {badge}
+        </span>
+      </div>
+      <p className="mt-0.5 text-xs text-muted-foreground">{info.source}</p>
+    </div>
+  );
+};
 
 export const PageHeader = ({ title, subtitle, action, testId }) => (
   <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between" data-testid={testId}>

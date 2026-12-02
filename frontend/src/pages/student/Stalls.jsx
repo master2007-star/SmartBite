@@ -8,7 +8,8 @@ import { useMe } from "@/store/MeContext";
 import { ACTIVE } from "@/lib/orders";
 import { inr, waitInfo } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
-import { Card, CrowdMeter, DemoTag, FadeIn, PageHeader, StatusPill, WaitBlock } from "@/components/common";
+import { Card, CrowdMeter, DemoTag, FadeIn, PageHeader, Pill, StatusPill, WaitBlock } from "@/components/common";
+import { BreakCountdown } from "@/components/BreakCountdown";
 import { cn } from "@/lib/utils";
 
 const SORTS = [{ id: "wait", label: "Shortest wait" }, { id: "name", label: "A–Z" }];
@@ -47,9 +48,14 @@ function StallCard({ stall, info, i }) {
         </div>
         <ul className="mt-4 space-y-1.5 text-sm">
           {stall.menu.slice(0, 4).map((m) => (
-            <li key={m.id} className="flex justify-between gap-3">
-              <span className={cn(m.soldOut && "text-muted-foreground line-through")}>{m.name}</span>
-              <span className="tnum text-muted-foreground">{m.soldOut ? "Sold out" : inr(m.price)}</span>
+            <li key={m.id} className="flex items-center justify-between gap-3">
+              <span className={cn("truncate", m.soldOut && "text-muted-foreground line-through")}>{m.name}</span>
+              <span className="flex shrink-0 items-center gap-2">
+                <Pill tone={m.soldOut ? "bad" : "ok"} dot={false} className="px-1.5 py-0 text-[10px] font-bold uppercase">
+                  {m.soldOut ? "SOLD OUT" : "AVAILABLE"}
+                </Pill>
+                <span className="tnum text-muted-foreground">{inr(m.price)}</span>
+              </span>
             </li>
           ))}
         </ul>
@@ -83,6 +89,7 @@ export default function Stalls() {
   return (
     <div data-testid="stalls-page">
       <PageHeader title={`Hi ${me.name.split(" ")[0]}, where's the shortest wait?`} subtitle="Live crowd levels and wait times for campus stalls." />
+      <BreakCountdown activeOrder={active} stall={active ? state.stalls.find((s) => s.id === active.stallId) : null} />
       {active && <ActiveBanner order={active} stall={state.stalls.find((s) => s.id === active.stallId)} />}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1 sm:max-w-sm">
