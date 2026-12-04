@@ -18,7 +18,7 @@ export default function Orders() {
   const stallName = (id) => state.stalls.find((s) => s.id === id)?.name;
 
   return (
-    <div data-testid="orders-page">
+    <div data-testid="orders-page" data-tour="student-orders">
       <PageHeader title="My orders" subtitle="Track active tokens and look back at past orders." />
       <div className="mb-4 flex gap-1 rounded-lg border bg-card p-1 sm:w-fit" role="tablist">
         {[["active", "Active"], ["past", "History"]].map(([id, label]) => (

@@ -106,7 +106,7 @@ export default function Stalls() {
         </div>
       </div>
       {list.length ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2" data-tour="student-stalls">
           {list.map(({ stall, info }, i) => <StallCard key={stall.id} stall={stall} info={info} i={i} />)}
         </div>
       ) : (

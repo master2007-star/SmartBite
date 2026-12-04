@@ -48,6 +48,14 @@ export default function StudentShell() {
   const [tourOpen, setTourOpen] = useState(() => !isTourCompleted(me.userId, "student"));
   const [tourStep, setTourStep] = useState(0);
 
+  useEffect(() => {
+    if (!tourOpen) return;
+    const step = tourSteps[tourStep];
+    if (step?.route && pathname !== step.route) {
+      navigate(step.route);
+    }
+  }, [tourOpen, tourStep, tourSteps, pathname, navigate]);
+
   const closeTour = () => {
     markTourCompleted(me.userId, "student");
     setTourOpen(false);
@@ -56,6 +64,9 @@ export default function StudentShell() {
   const replayTour = () => {
     setTourStep(0);
     setTourOpen(true);
+    if (tourSteps[0]?.route && pathname !== tourSteps[0].route) {
+      navigate(tourSteps[0].route);
+    }
   };
 
   const tabs = [
@@ -142,10 +153,10 @@ export default function StudentShell() {
         open={tourOpen}
         steps={tourSteps}
         stepIndex={tourStep}
+        currentPath={pathname}
         onStepChange={setTourStep}
         onFinish={closeTour}
         onSkip={closeTour}
-        onNavigate={(route) => navigate(route)}
         audience="student"
       />
     </div>

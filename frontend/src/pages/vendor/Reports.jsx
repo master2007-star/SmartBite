@@ -81,7 +81,7 @@ export default function Reports() {
   const avgTicket = s.collected.length ? Math.round(s.revenue / s.collected.length) : 0;
 
   return (
-    <div className="space-y-6" data-testid="reports-page">
+    <div className="space-y-6" data-testid="reports-page" data-tour="vendor-reports">
       <PageHeader title="Daily report" subtitle={`${stall?.name || "Stall"} · today`} action={<DemoTag>Includes generated sample history</DemoTag>} />
       <KpiRow items={[
         { id: "r-revenue", label: "Revenue", value: inr(s.revenue) },

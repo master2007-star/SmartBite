@@ -45,7 +45,7 @@ export function NotificationList({ viewer, linkFor, testId = "notifications-list
 
 export default function Notifications({ viewer }) {
   return (
-    <div className="mx-auto max-w-3xl" data-testid="notifications-page">
+    <div className="mx-auto max-w-3xl" data-testid="notifications-page" data-tour="student-alerts">
       <PageHeader title="Alerts" subtitle="Accepted, delayed, ready — every update on your orders." />
       <NotificationList viewer={viewer} linkFor={(n) => `/orders/${n.orderId}`} />
     </div>

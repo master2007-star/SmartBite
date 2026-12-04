@@ -48,7 +48,7 @@ function StallControls({ stallId }) {
   const [msg, setMsg] = useState(settings.broadcast || "");
   const set = (patch, t) => { dispatch({ type: "SET_STALL_SETTINGS", stallId, patch }); toast(t); };
   return (
-    <Card className="p-5" data-testid="stall-controls">
+    <Card className="p-5" data-testid="stall-controls" data-tour="vendor-menu">
       <h2 className="text-base font-semibold md:text-lg">Rush-hour controls</h2>
       <div className="mt-4 flex items-center gap-2">
         <Switch id="acc" checked={settings.accepting !== false} onCheckedChange={(v) => set({ accepting: v }, v ? "Accepting orders" : "New orders paused")} data-testid="menu-accepting-switch" />

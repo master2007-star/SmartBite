@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Link, NavLink, Navigate, Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { UserButton } from "@clerk/react";
 import { BarChart3, ClipboardList, Flame, HelpCircle, LayoutDashboard, RefreshCw, ScanLine, Users, UtensilsCrossed } from "lucide-react";
 import { useOrders } from "@/store/OrderStore";
@@ -15,13 +15,23 @@ import { cn } from "@/lib/utils";
 export default function VendorShell() {
   const me = useMe();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { state, resetDemo, vendorStallId, setVendorStallId, canSwitchStall } = useOrders();
   useNotificationToasts({ audience: "vendor", stallId: vendorStallId });
   const tourSteps = useMemo(() => getTourSteps("vendor", { isAdmin: me.role === "admin" }), [me.role]);
   const [tourOpen, setTourOpen] = useState(() => !isTourCompleted(me.userId, "vendor"));
   const [tourStep, setTourStep] = useState(0);
 
-  if (!isVendorRole(me.role)) return <Navigate to="/stalls" replace />;
+  const allowedVendor = isVendorRole(me.role);
+  useEffect(() => {
+    if (!allowedVendor || !tourOpen) return;
+    const step = tourSteps[tourStep];
+    if (step?.route && pathname !== step.route) {
+      navigate(step.route);
+    }
+  }, [allowedVendor, tourOpen, tourStep, tourSteps, pathname, navigate]);
+
+  if (!allowedVendor) return <Navigate to="/stalls" replace />;
 
   const closeTour = () => {
     markTourCompleted(me.userId, "vendor");
@@ -31,6 +41,9 @@ export default function VendorShell() {
   const replayTour = () => {
     setTourStep(0);
     setTourOpen(true);
+    if (tourSteps[0]?.route && pathname !== tourSteps[0].route) {
+      navigate(tourSteps[0].route);
+    }
   };
 
   const mine = state.orders.filter((o) => o.stallId === vendorStallId);
@@ -148,10 +161,10 @@ export default function VendorShell() {
         open={tourOpen}
         steps={tourSteps}
         stepIndex={tourStep}
+        currentPath={pathname}
         onStepChange={setTourStep}
         onFinish={closeTour}
         onSkip={closeTour}
-        onNavigate={(route) => navigate(route)}
         audience="vendor"
       />
     </div>

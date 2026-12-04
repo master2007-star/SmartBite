@@ -13,7 +13,7 @@ import { IncomingActions } from "@/pages/vendor/Incoming";
 import { RejectDialog, Ticket } from "@/pages/vendor/Tickets";
 
 export const KpiRow = ({ items }) => (
-  <div className="grid grid-cols-2 divide-x divide-y rounded-lg border bg-card sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0" data-testid="kpi-row">
+  <div className="grid grid-cols-2 divide-x divide-y rounded-lg border bg-card sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0" data-testid="kpi-row" data-tour="vendor-dashboard">
     {items.map((k) => (
       <div key={k.label} className="px-4 py-4" data-testid={`kpi-${k.id}`}>
         <p className="text-xs text-muted-foreground">{k.label}</p>

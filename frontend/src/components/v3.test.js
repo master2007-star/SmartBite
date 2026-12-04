@@ -163,4 +163,31 @@ describe("SmartBite V3 components", () => {
     expect(onFinish).toHaveBeenCalledTimes(1);
     last.unmount();
   });
+
+  test("AppTour highlights target element when present and shows fallback note when missing", () => {
+    const steps = getTourSteps("student");
+    const targetEl = document.createElement("div");
+    targetEl.setAttribute("data-tour", "student-stalls");
+    targetEl.getBoundingClientRect = () => ({ top: 100, left: 20, width: 300, height: 120, bottom: 220, right: 320 });
+    targetEl.scrollIntoView = jest.fn();
+    document.body.appendChild(targetEl);
+
+    const onStepChange = jest.fn();
+    const present = render(
+      <AppTour open={true} steps={steps} stepIndex={0} currentPath="/stalls" onStepChange={onStepChange} onFinish={jest.fn()} onSkip={jest.fn()} />
+    );
+    expect(targetEl.scrollIntoView).toHaveBeenCalled();
+    expect(present.container.querySelector('[data-testid="tour-spotlight"]')).not.toBeNull();
+    expect(present.container.querySelector('[data-testid="tour-fallback-note"]')).toBeNull();
+    present.unmount();
+    targetEl.remove();
+
+    // Missing target on checkout (e.g. empty cart) renders fallback note instead of spotlight
+    const missing = render(
+      <AppTour open={true} steps={steps} stepIndex={2} currentPath="/checkout" onStepChange={onStepChange} onFinish={jest.fn()} onSkip={jest.fn()} />
+    );
+    expect(missing.container.querySelector('[data-testid="tour-spotlight"]')).toBeNull();
+    expect(missing.container.querySelector('[data-testid="tour-fallback-note"]').textContent).toContain("Add an item to your cart");
+    missing.unmount();
+  });
 });

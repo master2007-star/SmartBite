@@ -192,7 +192,7 @@ export default function Timetable() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-5">
-          <Card className="p-5">
+          <Card className="p-5" data-tour="student-timetable">
             <h2 className="text-base font-bold">Upload Timetable</h2>
             <p className="mt-1 text-xs text-muted-foreground">
               Import via CSV, JSON, or attach a timetable photo for side-by-side manual entry.
