@@ -14,7 +14,7 @@ const TONES = {
 };
 
 export const Pill = ({ tone = "neutral", children, className, dot = true, ...rest }) => (
-  <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium", TONES[tone], className)} {...rest}>
+  <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-current/10 px-2.5 py-0.5 text-xs font-medium", TONES[tone], className)} {...rest}>
     {dot && <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />}
     {children}
   </span>
@@ -83,7 +83,7 @@ export const PageHeader = ({ title, subtitle, action, testId }) => (
 );
 
 export const EmptyState = ({ title, body, action, testId }) => (
-  <div className="flex flex-col items-center rounded-lg border border-dashed bg-card px-6 py-12 text-center" data-testid={testId}>
+  <div className="flex flex-col items-center rounded-xl border border-dashed border-border bg-card/90 px-6 py-12 text-center shadow-sm" data-testid={testId}>
     <Inbox className="mb-3 h-8 w-8 text-muted-foreground" aria-hidden />
     <p className="font-semibold">{title}</p>
     {body && <p className="mt-1 max-w-sm text-sm text-muted-foreground">{body}</p>}
@@ -99,7 +99,7 @@ export const VegMark = ({ veg }) => (
 );
 
 export const Card = ({ className, children, ...rest }) => (
-  <div className={cn("rounded-lg border bg-card", className)} {...rest}>{children}</div>
+  <div className={cn("rounded-xl border border-border/80 bg-card shadow-sm", className)} {...rest}>{children}</div>
 );
 
 export const FadeIn = ({ children, delay = 0, className }) => (

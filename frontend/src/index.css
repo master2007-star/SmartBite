@@ -6,7 +6,7 @@
 
 @layer base {
     :root {
-        --background: 0 0% 98.4%;
+        --background: 30 20% 98%;
         --foreground: 221 39% 11%;
         --card: 0 0% 100%;
         --card-foreground: 221 39% 11%;
@@ -17,15 +17,18 @@
         --secondary: 220 14% 96%;
         --secondary-foreground: 221 39% 11%;
         --muted: 220 14% 96%;
-        --muted-foreground: 215 14% 34%;
+        --muted-foreground: 215 16% 36%;
         --accent: 10 100% 96%;
         --accent-foreground: 15 100% 24%;
         --destructive: 0 74% 42%;
         --destructive-foreground: 0 0% 100%;
-        --border: 220 13% 91%;
-        --input: 220 13% 91%;
+        --border: 220 13% 90%;
+        --input: 220 13% 90%;
         --ring: 18 97% 36%;
-        --radius: 0.5rem;
+        --radius: 0.625rem;
+        --surface-subtle: 30 14% 96%;
+        --shadow-card: 0 1px 2px 0 rgb(17 24 39 / 0.04), 0 1px 3px 0 rgb(17 24 39 / 0.03);
+        --shadow-elevated: 0 10px 25px -5px rgb(17 24 39 / 0.08), 0 4px 10px -4px rgb(17 24 39 / 0.04);
     }
 }
 
@@ -61,6 +64,15 @@
     }
     .safe-bottom {
         padding-bottom: env(safe-area-inset-bottom);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
     }
 }
 

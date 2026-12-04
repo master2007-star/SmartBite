@@ -1,12 +1,14 @@
-import { useEffect, useRef } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { UserButton } from "@clerk/react";
-import { Bell, CalendarClock, ChefHat, ReceiptText, Store, Ticket } from "lucide-react";
+import { Bell, CalendarClock, ChefHat, HelpCircle, ReceiptText, Store, Ticket } from "lucide-react";
 import { toast } from "sonner";
 import { useOrders } from "@/store/OrderStore";
 import { isVendorRole, useMe } from "@/store/MeContext";
 import { ACTIVE, isMine } from "@/lib/orders";
 import { activeStudentTab, consoleSwitchLabel } from "@/lib/nav";
+import { getTourSteps, isTourCompleted, markTourCompleted } from "@/lib/tour";
+import { AppTour } from "@/components/AppTour";
 import { DemoTag } from "@/components/common";
 import { cn } from "@/lib/utils";
 
@@ -37,10 +39,24 @@ export default function StudentShell() {
   const me = useMe();
   const { state } = useOrders();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const unread = useNotificationToasts({ audience: "student", userId: me.userId });
   const active = state.orders.find((o) => (o.studentId === me.userId || o.userId === me.userId) && ACTIVE.includes(o.status));
   const activeTab = activeStudentTab(pathname);
   const switchLabel = consoleSwitchLabel(me.role);
+  const tourSteps = useMemo(() => getTourSteps("student"), []);
+  const [tourOpen, setTourOpen] = useState(() => !isTourCompleted(me.userId, "student"));
+  const [tourStep, setTourStep] = useState(0);
+
+  const closeTour = () => {
+    markTourCompleted(me.userId, "student");
+    setTourOpen(false);
+  };
+
+  const replayTour = () => {
+    setTourStep(0);
+    setTourOpen(true);
+  };
 
   const tabs = [
     { to: "/stalls", label: "Stalls", icon: Store, id: "stalls" },
@@ -75,6 +91,16 @@ export default function StudentShell() {
             })}
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={replayTour}
+              data-testid="replay-tour-btn"
+              aria-label="App tour"
+              className="inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground sm:px-2.5"
+            >
+              <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+              <span className="hidden sm:inline">Tour</span>
+            </button>
             {isVendorRole(me.role) && switchLabel && (
               <Link
                 to="/vendor"
@@ -112,6 +138,16 @@ export default function StudentShell() {
           );
         })}
       </nav>
+      <AppTour
+        open={tourOpen}
+        steps={tourSteps}
+        stepIndex={tourStep}
+        onStepChange={setTourStep}
+        onFinish={closeTour}
+        onSkip={closeTour}
+        onNavigate={(route) => navigate(route)}
+        audience="student"
+      />
     </div>
   );
 }
