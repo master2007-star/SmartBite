@@ -6,6 +6,7 @@ import { BreakCountdown } from "./BreakCountdown";
 import { WaitBlock } from "./common";
 import { StallSelector } from "./StallSelector";
 import { AppTour } from "./AppTour";
+import { TokenView } from "./TokenView";
 import { getTourSteps } from "../lib/tour";
 import { STALLS } from "../data/catalog";
 
@@ -189,5 +190,69 @@ describe("SmartBite V3 components", () => {
     expect(missing.container.querySelector('[data-testid="tour-spotlight"]')).toBeNull();
     expect(missing.container.querySelector('[data-testid="tour-fallback-note"]').textContent).toContain("Add an item to your cart");
     missing.unmount();
+  });
+
+  test("TokenView handles loading, sync error + retry, payment_failed, multiple active orders, and empty state", () => {
+    const me = { userId: "u1" };
+    const refresh = jest.fn();
+
+    // 1. Loading state does not show empty token
+    const loading = render(<TokenView me={me} state={{ loading: true, error: null, orders: [], stalls: STALLS }} refresh={refresh} />);
+    expect(loading.container.querySelector('[data-testid="token-loading"]')).not.toBeNull();
+    expect(loading.container.querySelector('[data-testid="token-empty"]')).toBeNull();
+    loading.unmount();
+
+    // 2. Sync error shows retry button and does not show empty token
+    const errored = render(<TokenView me={me} state={{ loading: false, error: "Network error", orders: [], stalls: STALLS }} refresh={refresh} />);
+    expect(errored.container.querySelector('[data-testid="token-error"]')).not.toBeNull();
+    expect(errored.container.querySelector('[data-testid="token-empty"]')).toBeNull();
+    act(() => {
+      errored.container.querySelector('[data-testid="token-retry-button"]').click();
+    });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    errored.unmount();
+
+    // 3. payment_failed does not become a pickup token
+    const failed = render(
+      <TokenView
+        me={me}
+        state={{
+          loading: false,
+          error: null,
+          orders: [{ id: "o-fail", studentId: "u1", stallId: "ccc", stallName: "Campus Central Café", token: "A-101", status: "payment_failed" }],
+          stalls: STALLS,
+        }}
+        refresh={refresh}
+      />
+    );
+    expect(failed.container.querySelector('[data-testid="token-payment-action"]')).not.toBeNull();
+    expect(failed.container.querySelector('[data-testid="token-active-view"]')).toBeNull();
+    expect(failed.container.textContent).toContain("Payment failed");
+    failed.unmount();
+
+    // 4. Multiple active orders: ready wins over received, and lists other active orders
+    const multi = render(
+      <TokenView
+        me={me}
+        state={{
+          loading: false,
+          error: null,
+          orders: [
+            { id: "o-recv", studentId: "u1", stallId: "sth", stallName: "South Tiffin Hut", token: "B-201", status: "received", slot: { label: "ASAP" }, payment: { method: "upi", status: "paid" } },
+            { id: "o-ready", studentId: "u1", stallId: "ccc", stallName: "Campus Central Café", counter: "Counter 03", token: "A-128", status: "ready", slot: { label: "ASAP" }, payment: { method: "upi", status: "paid" } },
+          ],
+          stalls: STALLS,
+        }}
+        refresh={refresh}
+      />
+    );
+    expect(multi.container.querySelector('[data-testid="token-active-view"]').textContent).toContain("A-128");
+    expect(multi.container.querySelector('[data-testid="other-active-tokens"]').textContent).toContain("B-201");
+    multi.unmount();
+
+    // 5. No valid token after successful load shows empty state
+    const empty = render(<TokenView me={me} state={{ loading: false, error: null, orders: [], stalls: STALLS }} refresh={refresh} />);
+    expect(empty.container.querySelector('[data-testid="token-empty"]')).not.toBeNull();
+    empty.unmount();
   });
 });

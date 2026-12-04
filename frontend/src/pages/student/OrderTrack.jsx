@@ -134,7 +134,9 @@ export default function OrderTrack() {
 
       <div className="grid gap-6 md:grid-cols-[1.1fr_1fr]">
         <div className="space-y-4">
-          <TokenCard order={order} stall={stall} />
+          <div data-tour="student-token">
+            <TokenCard order={order} stall={stall} />
+          </div>
           <Card className="p-5">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <Navigation className="h-4 w-4 text-brand" /> Pickup directions
