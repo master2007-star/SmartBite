@@ -5,7 +5,7 @@ import { Bell, CalendarClock, ChefHat, HelpCircle, ReceiptText, Store, Ticket } 
 import { toast } from "sonner";
 import { useOrders } from "@/store/OrderStore";
 import { isVendorRole, useMe } from "@/store/MeContext";
-import { ACTIVE, isMine } from "@/lib/orders";
+import { selectTokenOrder, isMine } from "@/lib/orders";
 import { activeStudentTab, consoleSwitchLabel } from "@/lib/nav";
 import { getTourSteps, isTourCompleted, markTourCompleted } from "@/lib/tour";
 import { AppTour } from "@/components/AppTour";
@@ -41,7 +41,7 @@ export default function StudentShell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const unread = useNotificationToasts({ audience: "student", userId: me.userId });
-  const active = state.orders.find((o) => (o.studentId === me.userId || o.userId === me.userId) && ACTIVE.includes(o.status));
+  const active = selectTokenOrder(state.orders, me.userId).primary;
   const activeTab = activeStudentTab(pathname);
   const switchLabel = consoleSwitchLabel(me.role);
   const tourSteps = useMemo(() => getTourSteps("student"), []);
@@ -51,7 +51,8 @@ export default function StudentShell() {
   useEffect(() => {
     if (!tourOpen) return;
     const step = tourSteps[tourStep];
-    if (step?.route && pathname !== step.route) {
+    const onTokenRedirectedRoute = step?.id === "token" && pathname.startsWith("/orders/");
+    if (step?.route && pathname !== step.route && !onTokenRedirectedRoute) {
       navigate(step.route);
     }
   }, [tourOpen, tourStep, tourSteps, pathname, navigate]);

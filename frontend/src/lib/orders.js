@@ -3,8 +3,13 @@
  */
 
 export const ACTIVE = ["payment_processing", "payment_failed", "received", "accepted", "preparing", "ready"];
+export const VALID_TOKEN_STATUSES = ["received", "accepted", "preparing", "ready"];
+export const PAYMENT_PENDING_STATUSES = ["payment_failed", "payment_processing"];
 export const IN_QUEUE = ["received", "accepted", "preparing"];
 export const STEPS = ["received", "accepted", "preparing", "ready", "collected"];
+
+const TOKEN_STATUS_RANK = { ready: 0, preparing: 1, accepted: 2, received: 3 };
+const PAYMENT_STATUS_RANK = { payment_failed: 0, payment_processing: 1 };
 
 export const STATUS_META = {
   payment_processing: { label: "Payment processing", tone: "warn" },
@@ -44,6 +49,33 @@ export function pickupSortKey(order) {
 
 export function sortByPickupTime(orders) {
   return [...orders].sort((a, b) => pickupSortKey(a).localeCompare(pickupSortKey(b)));
+}
+
+export function selectTokenOrder(orders, userId) {
+  const mine = (orders || []).filter((o) => o && (o.studentId === userId || o.userId === userId));
+  const validOrders = mine
+    .filter((o) => VALID_TOKEN_STATUSES.includes(o.status))
+    .sort((a, b) => {
+      const rankDiff = (TOKEN_STATUS_RANK[a.status] ?? 99) - (TOKEN_STATUS_RANK[b.status] ?? 99);
+      if (rankDiff !== 0) return rankDiff;
+      const slotDiff = pickupSortKey(a).localeCompare(pickupSortKey(b));
+      if (slotDiff !== 0) return slotDiff;
+      return (a.createdAt || "").localeCompare(b.createdAt || "");
+    });
+
+  const paymentOrders = mine
+    .filter((o) => PAYMENT_PENDING_STATUSES.includes(o.status))
+    .sort((a, b) => {
+      const rankDiff = (PAYMENT_STATUS_RANK[a.status] ?? 99) - (PAYMENT_STATUS_RANK[b.status] ?? 99);
+      if (rankDiff !== 0) return rankDiff;
+      return (b.createdAt || "").localeCompare(a.createdAt || "");
+    });
+
+  return {
+    primary: validOrders[0] || null,
+    others: validOrders.slice(1),
+    paymentIssue: validOrders.length === 0 ? (paymentOrders[0] || null) : null,
+  };
 }
 
 /** viewer: {audience:'student', userId} | {audience:'vendor', stallId} */
