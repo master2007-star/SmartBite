@@ -5,6 +5,8 @@ import { OrderTimeline } from "./OrderTimeline";
 import { BreakCountdown } from "./BreakCountdown";
 import { WaitBlock } from "./common";
 import { StallSelector } from "./StallSelector";
+import { AppTour } from "./AppTour";
+import { getTourSteps } from "../lib/tour";
 import { STALLS } from "../data/catalog";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -124,5 +126,41 @@ describe("SmartBite V3 components", () => {
     expect(vendor.container.querySelector('[data-testid="vendor-stall-selector"]')).toBeNull();
     expect(vendor.container.querySelector('[data-testid="vendor-assigned-stall"]').textContent).toContain("Campus Central Café");
     vendor.unmount();
+  });
+
+  test("AppTour supports Next, Back, Skip, Finish and progress indicator", () => {
+    const steps = getTourSteps("student");
+    const onStepChange = jest.fn();
+    const onFinish = jest.fn();
+    const onSkip = jest.fn();
+
+    const first = render(
+      <AppTour open={true} steps={steps} stepIndex={0} onStepChange={onStepChange} onFinish={onFinish} onSkip={onSkip} />
+    );
+    expect(first.container.querySelector('[data-testid="tour-progress-label"]').textContent).toBe("Step 1 of 7");
+    expect(first.container.querySelector('[data-testid="tour-back-btn"]').disabled).toBe(true);
+
+    act(() => {
+      first.container.querySelector('[data-testid="tour-next-btn"]').click();
+    });
+    expect(onStepChange).toHaveBeenCalledWith(1);
+
+    act(() => {
+      first.container.querySelector('[data-testid="tour-skip-btn"]').click();
+    });
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    const last = render(
+      <AppTour open={true} steps={steps} stepIndex={steps.length - 1} onStepChange={onStepChange} onFinish={onFinish} onSkip={onSkip} />
+    );
+    expect(last.container.querySelector('[data-testid="tour-progress-label"]').textContent).toBe("Step 7 of 7");
+    act(() => {
+      last.container.querySelector('[data-testid="tour-back-btn"]').click();
+      last.container.querySelector('[data-testid="tour-finish-btn"]').click();
+    });
+    expect(onStepChange).toHaveBeenCalledWith(steps.length - 2);
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    last.unmount();
   });
 });

@@ -1,19 +1,37 @@
-import { Link, NavLink, Navigate, Outlet } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { Link, NavLink, Navigate, Outlet, useNavigate } from "react-router-dom";
 import { UserButton } from "@clerk/react";
-import { BarChart3, ClipboardList, Flame, LayoutDashboard, RefreshCw, ScanLine, Users, UtensilsCrossed } from "lucide-react";
+import { BarChart3, ClipboardList, Flame, HelpCircle, LayoutDashboard, RefreshCw, ScanLine, Users, UtensilsCrossed } from "lucide-react";
 import { useOrders } from "@/store/OrderStore";
 import { isVendorRole, useMe } from "@/store/MeContext";
 import { Logo, useNotificationToasts } from "@/components/StudentShell";
+import { AppTour } from "@/components/AppTour";
 import { DemoTag } from "@/components/common";
 import { StallSelector } from "@/components/StallSelector";
 import { IS_DEMO_MODE } from "@/lib/env";
+import { getTourSteps, isTourCompleted, markTourCompleted } from "@/lib/tour";
 import { cn } from "@/lib/utils";
 
 export default function VendorShell() {
   const me = useMe();
+  const navigate = useNavigate();
   const { state, resetDemo, vendorStallId, setVendorStallId, canSwitchStall } = useOrders();
   useNotificationToasts({ audience: "vendor", stallId: vendorStallId });
+  const tourSteps = useMemo(() => getTourSteps("vendor", { isAdmin: me.role === "admin" }), [me.role]);
+  const [tourOpen, setTourOpen] = useState(() => !isTourCompleted(me.userId, "vendor"));
+  const [tourStep, setTourStep] = useState(0);
+
   if (!isVendorRole(me.role)) return <Navigate to="/stalls" replace />;
+
+  const closeTour = () => {
+    markTourCompleted(me.userId, "vendor");
+    setTourOpen(false);
+  };
+
+  const replayTour = () => {
+    setTourStep(0);
+    setTourOpen(true);
+  };
 
   const mine = state.orders.filter((o) => o.stallId === vendorStallId);
   const count = (s) => mine.filter((o) => o.status === s).length;
@@ -82,7 +100,17 @@ export default function VendorShell() {
               <span className="font-semibold text-foreground" data-testid="vendor-header-stall-name">{stall?.name}</span> ·{" "}
               {stall?.accepting === false || state.settings[vendorStallId]?.accepting === false ? "Paused for new orders" : "Accepting orders"}
             </p>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <button
+                type="button"
+                onClick={replayTour}
+                data-testid="replay-tour-btn"
+                aria-label="Vendor app tour"
+                className="inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground sm:px-2.5"
+              >
+                <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+                <span className="hidden sm:inline">Tour</span>
+              </button>
               {canSwitchStall && (
                 <select
                   aria-label="Select stall"
@@ -116,6 +144,16 @@ export default function VendorShell() {
           <Outlet />
         </main>
       </div>
+      <AppTour
+        open={tourOpen}
+        steps={tourSteps}
+        stepIndex={tourStep}
+        onStepChange={setTourStep}
+        onFinish={closeTour}
+        onSkip={closeTour}
+        onNavigate={(route) => navigate(route)}
+        audience="vendor"
+      />
     </div>
   );
 }
