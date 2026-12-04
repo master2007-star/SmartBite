@@ -175,6 +175,7 @@ export default function Verify() {
               aria-label="Pickup token"
               className="h-12 pl-9 font-token text-lg uppercase"
               data-testid="verify-token-input"
+              data-tour="vendor-verify"
             />
           </div>
           <Button type="submit" disabled={busy} className="h-12 bg-brand px-6 hover:bg-brand/90" data-testid="verify-token-button">

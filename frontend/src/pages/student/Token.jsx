@@ -15,15 +15,17 @@ export default function Token() {
     return <Navigate to={`/orders/${active.id}`} replace />;
   }
   return (
-    <EmptyState
-      title="No active token"
-      body="Order from a stall to get an express pickup token."
-      testId="token-empty"
-      action={
-        <Button asChild className="bg-brand hover:bg-brand/90" data-testid="token-browse-stalls">
-          <Link to="/stalls">Browse stalls</Link>
-        </Button>
-      }
-    />
+    <div data-tour="student-token">
+      <EmptyState
+        title="No active token"
+        body="Order from a stall to get an express pickup token."
+        testId="token-empty"
+        action={
+          <Button asChild className="bg-brand hover:bg-brand/90" data-testid="token-browse-stalls">
+            <Link to="/stalls">Browse stalls</Link>
+          </Button>
+        }
+      />
+    </div>
   );
 }

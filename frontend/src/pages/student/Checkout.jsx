@@ -48,7 +48,7 @@ function SlotPicker({ slot, setSlot, info, slots, kitchenLoad, onPickNextSlot })
   const noSafeBeforeClass = !ttEval.hasSafeBeforeNextClass && Boolean(ttEval.status.nextClass);
 
   return (
-    <Card className="p-5" data-testid="slot-picker">
+    <Card className="p-5" data-testid="slot-picker" data-tour="student-checkout-slot">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold md:text-lg">Pickup time</h2>
         {kitchenLoad && (

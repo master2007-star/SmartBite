@@ -29,7 +29,7 @@ export default function Team() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl" data-testid="team-page">
+    <div className="mx-auto max-w-4xl" data-testid="team-page" data-tour="vendor-team">
       <PageHeader title="Team & access" subtitle="Everyone who signed up. Promote counter staff to Vendor to give them the console." />
       <Card className="overflow-x-auto">
         <table className="w-full min-w-[520px] text-sm">

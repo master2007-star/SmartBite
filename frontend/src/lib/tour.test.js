@@ -17,7 +17,7 @@ function createMemoryStorage() {
 }
 
 describe("Onboarding tour steps & per-user persistence", () => {
-  test("student tour includes all 7 student workflow steps", () => {
+  test("student tour includes all 7 student workflow steps with routes and targets", () => {
     const steps = getTourSteps("student");
     expect(steps.map((s) => s.id)).toEqual([
       "stalls",
@@ -28,9 +28,19 @@ describe("Onboarding tour steps & per-user persistence", () => {
       "token",
       "alerts",
     ]);
+    expect(steps.map((s) => s.route)).toEqual([
+      "/stalls",
+      "/stalls/ccc",
+      "/checkout",
+      "/timetable",
+      "/orders",
+      "/token",
+      "/alerts",
+    ]);
+    steps.forEach((s) => expect(s.target).toMatch(/^\[data-tour="/));
   });
 
-  test("vendor tour hides team step for vendor and includes it for admin", () => {
+  test("vendor tour hides team step for vendor and includes it for admin with routes and targets", () => {
     const vendorSteps = getTourSteps("vendor", { isAdmin: false });
     expect(vendorSteps.map((s) => s.id)).toEqual([
       "dashboard",
@@ -51,6 +61,10 @@ describe("Onboarding tour steps & per-user persistence", () => {
       "reports",
       "team",
     ]);
+    adminSteps.forEach((s) => {
+      expect(s.route).toMatch(/^\/vendor/);
+      expect(s.target).toMatch(/^\[data-tour="/);
+    });
   });
 
   test("tour completion is persisted per userId and audience", () => {

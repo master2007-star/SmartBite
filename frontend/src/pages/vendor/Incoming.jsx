@@ -29,7 +29,7 @@ export default function Incoming() {
   };
 
   return (
-    <div data-testid="incoming-page">
+    <div data-testid="incoming-page" data-tour="vendor-incoming">
       <PageHeader title="Incoming orders" subtitle="Sorted by pickup time. Accept to send to the kitchen, or reject with a reason."
         action={list.length > 1 && <Button variant="outline" onClick={acceptAll} data-testid="accept-all-button">Accept all ({list.length})</Button>} />
       {list.length ? (

@@ -146,7 +146,7 @@ export default function StallMenu() {
         </div>
         <div className="flex items-center gap-2"><Switch id="veg" checked={vegOnly} onCheckedChange={setVegOnly} data-testid="veg-only-switch" /><Label htmlFor="veg">Veg only</Label></div>
       </div>
-      <ul className="divide-y rounded-lg border bg-card px-5">
+      <ul className="divide-y rounded-lg border bg-card px-5" data-tour="student-menu">
         {items.map((m) => <ItemRow key={m.id} stall={stall} item={m} paused={paused} />)}
         {!items.length && <li className="py-10 text-center text-sm text-muted-foreground">No items in this filter.</li>}
       </ul>

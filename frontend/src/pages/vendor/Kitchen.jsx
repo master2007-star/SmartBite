@@ -112,7 +112,7 @@ export default function Kitchen() {
   };
 
   return (
-    <div data-testid="kitchen-page">
+    <div data-testid="kitchen-page" data-tour="vendor-kitchen">
       <PageHeader
         title="Kitchen queue"
         subtitle="Grouped by pickup slot and sorted by due time."
