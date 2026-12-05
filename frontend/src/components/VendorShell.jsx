@@ -6,7 +6,7 @@ import { useOrders } from "@/store/OrderStore";
 import { isVendorRole, useMe } from "@/store/MeContext";
 import { Logo, useNotificationToasts } from "@/components/StudentShell";
 import { AppTour } from "@/components/AppTour";
-import { DemoTag } from "@/components/common";
+import { DemoTag, SyncBoundary } from "@/components/common";
 import { StallSelector } from "@/components/StallSelector";
 import { IS_DEMO_MODE } from "@/lib/env";
 import { getTourSteps, isTourCompleted, markTourCompleted } from "@/lib/tour";
@@ -16,7 +16,7 @@ export default function VendorShell() {
   const me = useMe();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { state, resetDemo, vendorStallId, setVendorStallId, canSwitchStall } = useOrders();
+  const { state, refresh, resetDemo, vendorStallId, setVendorStallId, canSwitchStall } = useOrders();
   useNotificationToasts({ audience: "vendor", stallId: vendorStallId });
   const tourSteps = useMemo(() => getTourSteps("vendor", { isAdmin: me.role === "admin" }), [me.role]);
   const [tourOpen, setTourOpen] = useState(() => !isTourCompleted(me.userId, "vendor"));
@@ -154,7 +154,9 @@ export default function VendorShell() {
           </nav>
         </header>
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-          <Outlet />
+          <SyncBoundary state={state} onRetry={() => refresh({ showLoading: true })}>
+            <Outlet />
+          </SyncBoundary>
         </main>
       </div>
       <AppTour

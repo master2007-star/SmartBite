@@ -14,11 +14,16 @@ export function NotificationList({ viewer, linkFor, testId = "notifications-list
   useNow();
   const { state, dispatch } = useOrders();
   const list = state.notifications.filter((n) => isMine(n, viewer));
-  if (!list.length) return <EmptyState title="No notifications yet" body="Order updates will appear here." testId="notifications-empty" />;
+  if (!list.length) return (
+    <>
+      <DemoTag className="mb-3">In-app demo updates only · no push alerts</DemoTag>
+      <EmptyState title="No in-app updates yet" body="Updates are generated while this app is open and syncing. This demo does not store or send notifications in the background." testId="notifications-empty" />
+    </>
+  );
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <DemoTag>Simulated live notifications</DemoTag>
+        <DemoTag>In-app demo updates only · no push alerts</DemoTag>
         <Button variant="ghost" size="sm" onClick={() => dispatch({ type: "MARK_READ", viewer })} data-testid="mark-all-read-button">Mark all read</Button>
       </div>
       <ul className="divide-y rounded-lg border bg-card" data-testid={testId}>

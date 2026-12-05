@@ -25,7 +25,7 @@ export function Ticket({ order, children, compact }) {
   const left = minsUntil(order.etaAt);
   const late = ["accepted", "preparing"].includes(order.status) && left < 0;
   return (
-    <Card className={cn("flex flex-col p-4", late && "border-red-300")} data-testid={`ticket-${order.token}`}>
+    <Card className={cn("flex flex-col p-4", order.status === "ready" && "border-l-4 border-l-emerald-800 bg-emerald-50/70", late && "border-red-300")} data-testid={`ticket-${order.token}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <Link to={`/vendor/orders/${order.id}`} className="font-token text-2xl font-bold hover:text-brand" data-testid={`ticket-link-${order.token}`}>{order.token}</Link>
@@ -44,7 +44,7 @@ export function Ticket({ order, children, compact }) {
       {order.notes && !compact && <p className="mt-2 flex items-start gap-1.5 rounded bg-secondary px-2 py-1.5 text-xs"><StickyNote className="mt-0.5 h-3 w-3 shrink-0" />{order.notes}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
         <Pill tone={order.slot.type === "asap" ? "brand" : "info"} dot={false}>{order.slot.type === "asap" ? "ASAP" : `Slot ${timeOf(order.slot.time)}`}</Pill>
-        <PaymentPill payment={order.payment} />
+          <PaymentPill payment={order.payment} />
         <span className="font-semibold tnum">{inr(order.total)}</span>
         {["accepted", "preparing"].includes(order.status) && (
           <span className={cn("ml-auto inline-flex items-center gap-1 font-medium tnum", late ? "text-red-700" : "text-muted-foreground")}>
@@ -71,7 +71,7 @@ export function RejectDialog({ order, open, onOpenChange }) {
       <DialogContent data-testid="reject-dialog">
         <DialogHeader>
           <DialogTitle>Reject {order.token}?</DialogTitle>
-          <DialogDescription>The student is notified with your reason{order.payment.method !== "cash" ? " and refunded (demo)" : ""}.</DialogDescription>
+          <DialogDescription>The order status updates in the app{order.payment.method !== "cash" ? " and a refund is simulated" : ""}. No push notification is sent.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-2">
           {REJECT_REASONS.map((r, i) => (
@@ -95,7 +95,7 @@ export function DelayPopover({ order }) {
     dispatch({ type: "DELAY", id: order.id, mins, note: note.trim() });
     setOpen(false);
     setNote("");
-    toast(`${order.token} delayed +${mins} min`, { description: "Student notified (demo)." });
+    toast(`${order.token} delayed +${mins} min`, { description: "An in-app demo update is generated while the student app is syncing." });
   };
   return (
     <Popover open={open} onOpenChange={setOpen}>

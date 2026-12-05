@@ -1,8 +1,9 @@
 import { motion } from "framer-motion";
-import { FlaskConical, Inbox } from "lucide-react";
+import { AlertTriangle, FlaskConical, Inbox, RefreshCw } from "lucide-react";
 import { STATUS_META } from "@/lib/orders";
 import { WAIT_BADGE_LABELS } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 const TONES = {
   info: "bg-info-bg text-info-fg",
@@ -14,7 +15,7 @@ const TONES = {
 };
 
 export const Pill = ({ tone = "neutral", children, className, dot = true, ...rest }) => (
-  <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-current/10 px-2.5 py-0.5 text-xs font-medium", TONES[tone], className)} {...rest}>
+  <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-current/10 px-2.5 py-0.5 text-xs font-medium shadow-[0_1px_2px_rgb(17_24_39/0.06)]", TONES[tone], className)} {...rest}>
     {dot && <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />}
     {children}
   </span>
@@ -99,8 +100,49 @@ export const VegMark = ({ veg }) => (
 );
 
 export const Card = ({ className, children, ...rest }) => (
-  <div className={cn("rounded-xl border border-border/80 bg-card shadow-sm", className)} {...rest}>{children}</div>
+  <div className={cn("rounded-xl border border-border/80 bg-card shadow-[var(--shadow-card)]", className)} {...rest}>{children}</div>
 );
+
+export const SyncBoundary = ({ state, onRetry, children }) => {
+  const hasServerSnapshot = Boolean(state?.lastSyncedAt);
+
+  if (!hasServerSnapshot && state?.loading) {
+    return (
+      <Card className="flex min-h-40 flex-col items-center justify-center gap-3 px-6 py-10 text-center" role="status" aria-live="polite" aria-busy="true" data-testid="data-loading">
+        <span className="h-7 w-7 animate-spin rounded-full border-2 border-brand border-t-transparent motion-reduce:animate-none" aria-hidden />
+        <span className="text-sm font-semibold">Loading SmartBite data…</span>
+        <span className="text-xs text-muted-foreground">Checking menus, orders, and pickup availability.</span>
+      </Card>
+    );
+  }
+
+  if (!hasServerSnapshot && state?.error) {
+    return (
+      <Card className="flex min-h-40 flex-col items-center justify-center px-6 py-10 text-center" role="alert" data-testid="data-error">
+        <AlertTriangle className="mb-3 h-7 w-7 text-bad-fg" aria-hidden />
+        <p className="font-semibold">Could not load SmartBite data</p>
+        <p className="mt-1 max-w-md text-sm text-muted-foreground">{state.error}</p>
+        <Button type="button" onClick={onRetry} className="mt-4 min-h-11 bg-brand text-white hover:bg-brand/90" data-testid="data-retry-button">
+          <RefreshCw aria-hidden /> Retry
+        </Button>
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      {state?.error && hasServerSnapshot && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-warn-bg px-4 py-3 text-sm text-warn-fg" role="status" data-testid="data-stale-warning">
+          <span>Could not refresh right now. Showing the last successfully loaded data.</span>
+          <Button type="button" variant="outline" onClick={onRetry} className="min-h-11 border-amber-700 bg-white text-amber-950 hover:bg-amber-50" data-testid="data-retry-button">
+            <RefreshCw aria-hidden /> Retry
+          </Button>
+        </div>
+      )}
+      {children}
+    </>
+  );
+};
 
 export const FadeIn = ({ children, delay = 0, className }) => (
   <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay }} className={className}>

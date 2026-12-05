@@ -43,6 +43,8 @@ describe("SmartBite V3 components", () => {
     const { container, unmount } = render(<TokenCard order={order} stall={{ counter: "Counter 03", name: "Campus Central Café", location: "Block 32" }} />);
     expect(container.textContent).toContain("A-128");
     expect(container.textContent).toContain("Counter 03");
+    expect(container.querySelector('[data-testid="student-ready-banner"]').textContent).toContain("Ready for pickup");
+    expect(container.querySelector('[data-testid="student-ready-banner"]').textContent).toContain("Counter 03");
     expect(container.textContent).toContain("Only counter staff can confirm Collected");
     expect(container.querySelector('[data-testid="mark-collected-button"]')).toBeNull();
     unmount();
