@@ -323,7 +323,7 @@ export const STALLS = [
         soldOut: false,
         stock: 25,
         desc: "Hot masala noodles topped with melted cheddar and sweet corn",
-        image: "/images/menu/cheese-maggi.jpg",
+        image: "/images/menu/cheese-maggi.png",
         imageAlt: "Hot cheese masala Maggi noodles",
       },
       {

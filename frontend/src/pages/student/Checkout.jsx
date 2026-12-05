@@ -10,7 +10,7 @@ import { useOrders, useStall } from "@/store/OrderStore";
 import { useCart } from "@/store/CartStore";
 import { useMe } from "@/store/MeContext";
 import { PAYMENT_METHODS } from "@/data/catalog";
-import { inr, pickupSlots, waitInfo } from "@/lib/format";
+import { inr, slotTimeLabel, waitInfo } from "@/lib/format";
 import { IS_DEMO_MODE } from "@/lib/env";
 import { evaluateSlotsForTimetable, formatClock12, resolveTimetable } from "@/lib/timetable";
 import { Card, DemoTag, EmptyState, PageHeader, Pill } from "@/components/common";
@@ -36,7 +36,7 @@ const Choice = ({ selected, disabled, onClick, children, testId }) => (
   </button>
 );
 
-function SlotPicker({ slot, setSlot, info, slots, kitchenLoad, onPickNextSlot }) {
+export function SlotPicker({ slot, setSlot, info, slots, kitchenLoad, slotsLoading, slotsError, onRetrySlots, onPickNextSlot }) {
   const me = useMe();
   const timetable = useMemo(() => resolveTimetable(me?.timetable), [me?.timetable]);
   const ttEval = useMemo(() => evaluateSlotsForTimetable(slots, new Date(), { timetable }), [slots, timetable]);
@@ -73,7 +73,7 @@ function SlotPicker({ slot, setSlot, info, slots, kitchenLoad, onPickNextSlot })
               onClick={() => setSlot({ type: "scheduled", time: ttEval.afterClassSlot.time })}
               data-testid="pick-after-class-slot"
             >
-              Pick {ttEval.afterClassSlot.label} (after class)
+              Pick {slotTimeLabel(ttEval.afterClassSlot)} (after class)
             </Button>
           )}
         </div>
@@ -86,12 +86,21 @@ function SlotPicker({ slot, setSlot, info, slots, kitchenLoad, onPickNextSlot })
         <Choice
           selected={slot.type === "scheduled"}
           onClick={() => setSlot({ type: "scheduled", time: firstSafeOpen?.time || null })}
+          disabled={slotsLoading || !!slotsError || !slots.length}
           testId="slot-scheduled"
         >
           <p className="font-semibold">Schedule</p>
           <p className="text-xs text-muted-foreground">Pick a safe 15-minute slot</p>
         </Choice>
       </div>
+      {slotsLoading && <p className="mt-3 text-sm text-muted-foreground" role="status" data-testid="slots-loading">Loading live pickup availability…</p>}
+      {slotsError && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-300 bg-bad-bg px-3 py-2.5 text-sm text-bad-fg" role="alert" data-testid="slots-error">
+          <span>Could not load live pickup slots. Scheduled checkout is paused. {slotsError}</span>
+          <Button type="button" variant="outline" onClick={onRetrySlots} className="min-h-11 bg-white text-foreground" data-testid="slots-retry-button">Retry slots</Button>
+        </div>
+      )}
+      {!slotsLoading && !slotsError && !slots.length && <p className="mt-3 text-sm text-muted-foreground" role="status">No scheduled pickup slots are available right now. Try ASAP.</p>}
       {slot.type === "scheduled" && (
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {evaluatedSlots.map((s, i) => (
@@ -103,7 +112,7 @@ function SlotPicker({ slot, setSlot, info, slots, kitchenLoad, onPickNextSlot })
               testId={`slot-option-${i}`}
             >
               <div className="flex items-center justify-between gap-1">
-                <p className="text-sm font-semibold tnum">{s.label}</p>
+                <p className="text-sm font-semibold tnum">{slotTimeLabel(s)}</p>
                 <span
                   className={cn(
                     "h-2 w-2 rounded-full",
@@ -122,11 +131,11 @@ function SlotPicker({ slot, setSlot, info, slots, kitchenLoad, onPickNextSlot })
       {(fullSelected || unsafeSelected) && firstSafeOpen && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-warn-bg px-3 py-2 text-xs text-warn-fg" data-testid="slot-full-suggestion">
           <span>
-            {fullSelected ? `${selectedSlotObj.label} is full.` : selectedSlotObj.unsafeReason}{" "}
-            Next safe slot: <strong>{firstSafeOpen.label}</strong> ({firstSafeOpen.left} spots left).
+            {fullSelected ? `${slotTimeLabel(selectedSlotObj)} is full.` : selectedSlotObj.unsafeReason}{" "}
+            Next safe slot: <strong>{slotTimeLabel(firstSafeOpen)}</strong> ({firstSafeOpen.left} spots left).
           </span>
           <Button size="sm" variant="outline" onClick={() => onPickNextSlot(firstSafeOpen.time)} data-testid="switch-next-slot-button">
-            Switch to {firstSafeOpen.label}
+            Switch to {slotTimeLabel(firstSafeOpen)}
           </Button>
         </div>
       )}
@@ -171,7 +180,10 @@ export default function Checkout() {
   const navigate = useNavigate();
 
   const [slot, setSlot] = useState({ type: "asap", time: null });
-  const [slotsData, setSlotsData] = useState({ slots: pickupSlots(), kitchenLoad: null });
+  const [slotsData, setSlotsData] = useState({ slots: [], kitchenLoad: null });
+  const [slotsLoading, setSlotsLoading] = useState(true);
+  const [slotsLoaded, setSlotsLoaded] = useState(false);
+  const [slotsError, setSlotsError] = useState(null);
   const [method, setMethod] = useState("upi");
   const [fail, setFail] = useState(false);
   const [notes, setNotes] = useState("");
@@ -193,11 +205,20 @@ export default function Checkout() {
 
   const loadSlots = useCallback(async () => {
     if (!stall?.id) return;
+    setSlotsLoading(true);
+    setSlotsLoaded(false);
+    setSlotsError(null);
+    setSlotsData((prev) => ({ ...prev, slots: [] }));
     try {
       const res = await getSlots(stall.id);
-      if (res?.slots) setSlotsData({ slots: res.slots, kitchenLoad: res.kitchenLoad || null });
-    } catch {
-      // keep fallback slots
+      if (!Array.isArray(res?.slots)) throw new Error("The server did not return pickup availability.");
+      setSlotsData({ slots: res.slots, kitchenLoad: res.kitchenLoad || null });
+      setSlotsLoaded(true);
+    } catch (err) {
+      const detail = err?.response?.data?.detail;
+      setSlotsError(typeof detail === "string" ? detail : detail?.message || err?.message || "Please try again.");
+    } finally {
+      setSlotsLoading(false);
     }
   }, [getSlots, stall?.id]);
 
@@ -351,7 +372,7 @@ export default function Checkout() {
 
   const suggestedSlot = checkoutIssues?.suggestions?.slot;
   const suggestedStall = checkoutIssues?.suggestions?.stall;
-  const disablePlace = !!unavailable.length || paused || phase === "processing" || (slot.type === "scheduled" && !slot.time);
+  const disablePlace = !!unavailable.length || paused || phase === "processing" || (slot.type === "scheduled" && (!slot.time || !slotsLoaded));
 
   return (
     <div data-testid="checkout-page">
@@ -393,7 +414,7 @@ export default function Checkout() {
                 }}
                 data-testid="suggested-slot-button"
               >
-                Use {suggestedSlot.label} ({suggestedSlot.left} spots left)
+                Use {slotTimeLabel(suggestedSlot)} ({suggestedSlot.left} spots left)
               </Button>
             )}
             {suggestedStall && (
@@ -419,6 +440,9 @@ export default function Checkout() {
             info={info}
             slots={displayedSlots}
             kitchenLoad={slotsData.kitchenLoad}
+            slotsLoading={slotsLoading}
+            slotsError={slotsError}
+            onRetrySlots={loadSlots}
             onPickNextSlot={(t) => {
               setDemoFullSlot(false);
               setSlot({ type: "scheduled", time: t });

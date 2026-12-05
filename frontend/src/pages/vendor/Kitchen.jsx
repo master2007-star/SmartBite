@@ -179,7 +179,7 @@ export default function Kitchen() {
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {noShows.map((o) => (
               <Ticket key={o.id} order={o} compact>
-                <span className="text-xs text-muted-foreground">Stock restored · Student notified</span>
+                <span className="text-xs text-muted-foreground">Stock restored · no push notification is sent in this demo</span>
               </Ticket>
             ))}
           </div>

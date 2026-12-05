@@ -9,7 +9,7 @@ import { selectTokenOrder, isMine } from "@/lib/orders";
 import { activeStudentTab, consoleSwitchLabel } from "@/lib/nav";
 import { getTourSteps, isTourCompleted, markTourCompleted } from "@/lib/tour";
 import { AppTour } from "@/components/AppTour";
-import { DemoTag } from "@/components/common";
+import { DemoTag, SyncBoundary } from "@/components/common";
 import { cn } from "@/lib/utils";
 
 export const Logo = ({ to = "/" }) => (
@@ -21,7 +21,7 @@ export const Logo = ({ to = "/" }) => (
 
 // Toast whenever a new unread notification for this viewer appears (demo live notifications).
 export function useNotificationToasts(viewer) {
-  const { state } = useOrders();
+  const { state, refresh } = useOrders();
   const mine = state.notifications.filter((n) => isMine(n, viewer));
   const seen = useRef(null);
   const latest = mine[0]?.id;
@@ -127,7 +127,9 @@ export default function StudentShell() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-        <Outlet />
+        <SyncBoundary state={state} onRetry={() => refresh({ showLoading: true })}>
+          <Outlet />
+        </SyncBoundary>
       </main>
       <footer className="mx-auto hidden max-w-6xl px-6 pb-8 md:block"><DemoTag>Payments, QR and notifications are simulated in this demo</DemoTag></footer>
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-white md:hidden" aria-label="Student mobile">

@@ -1,5 +1,5 @@
 import { QRCodeSVG } from "qrcode.react";
-import { MapPin } from "lucide-react";
+import { CheckCircle2, MapPin } from "lucide-react";
 import { DemoTag, StatusPill } from "@/components/common";
 import { minsUntil, timeOf } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
@@ -23,10 +23,16 @@ export function TokenCard({ order, stall }) {
   const qrPayload = `SMARTBITE:${order.token}:${order.id}`;
   return (
     <div className="overflow-hidden rounded-xl border bg-card" data-testid="token-card">
+      {order.status === "ready" && (
+        <div className="flex items-center gap-2 border-b border-emerald-800/20 bg-emerald-100 px-5 py-3 text-sm font-bold text-emerald-950" role="status" aria-live="polite" data-testid="student-ready-banner">
+          <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden />
+          Ready for pickup · Go to {counterLabel}
+        </div>
+      )}
       <div className="flex items-start justify-between gap-3 border-b px-5 py-4">
         <div>
           <p className="text-xs font-medium text-muted-foreground">Pickup token</p>
-          <p className="font-token text-5xl font-bold leading-none tracking-tight text-foreground sm:text-6xl" data-testid="token-value">{order.token}</p>
+          <p className="font-token text-4xl font-bold leading-none tracking-tight text-foreground sm:text-5xl" data-testid="token-value">{order.token}</p>
         </div>
         <StatusPill status={order.status} data-testid="token-status" />
       </div>

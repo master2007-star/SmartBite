@@ -18,7 +18,7 @@ function IssueCard({ order }) {
   const resolve = (refund) => {
     const resolution = note.trim() || (refund ? `Refund of ${inr(order.total)} issued (demo).` : "Checked and resolved by the stall.");
     dispatch({ type: "RESOLVE_ISSUE", id: order.id, refund, resolution });
-    toast("Issue resolved", { description: "Student notified (demo)." });
+    toast("Issue resolved", { description: "The in-app demo alert updates while the student app is syncing. No push notification is sent." });
   };
   return (
     <Card className="border-amber-300 p-5" data-testid="issue-card">

@@ -67,6 +67,23 @@ describe("Onboarding tour steps & per-user persistence", () => {
     });
   });
 
+  test("every guided tour target still exists in the current UI source", () => {
+    const srcRoot = path.join(__dirname, "..");
+    const readJsxTree = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) return readJsxTree(fullPath);
+      return entry.name.endsWith(".jsx") ? [fs.readFileSync(fullPath, "utf8")] : [];
+    });
+    const markup = readJsxTree(path.join(srcRoot, "pages")).concat(readJsxTree(path.join(srcRoot, "components"))).join("\n");
+    const steps = [...getTourSteps("student"), ...getTourSteps("vendor", { isAdmin: true })];
+
+    steps.forEach((step) => {
+      const targetName = step.target.match(/data-tour="([^"]+)"/)?.[1];
+      expect(targetName).toBeTruthy();
+      expect(markup).toContain(`data-tour="${targetName}"`);
+    });
+  });
+
   test("tour completion is persisted per userId and audience", () => {
     const storage = createMemoryStorage();
     expect(isTourCompleted("user_1", "student", storage)).toBe(false);

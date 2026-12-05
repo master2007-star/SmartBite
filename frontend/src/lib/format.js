@@ -3,6 +3,7 @@ import { IN_QUEUE } from "@/lib/orders";
 export const inr = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
 
 export const timeOf = (iso) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+export const slotTimeLabel = (slot) => slot?.time ? timeOf(slot.time) : slot?.label || "";
 
 export const dateTimeOf = (iso) =>
   new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -39,15 +40,4 @@ export function waitInfo(state, stall) {
       ? `Live queue · ${ahead} order${ahead === 1 ? "" : "s"} ahead`
       : "Estimated from today's average";
   return { min, max: min + 4, crowd, ahead, source, sourceKind };
-}
-
-/** Fallback 15-minute slots when offline. */
-export function pickupSlots() {
-  const start = new Date();
-  start.setSeconds(0, 0);
-  start.setMinutes(Math.ceil((start.getMinutes() + 15) / 15) * 15);
-  return Array.from({ length: 8 }, (_, i) => {
-    const t = new Date(start.getTime() + i * 15 * 60000);
-    return { time: t.toISOString(), label: timeOf(t.toISOString()), capacity: 6, booked: 0, left: 6, full: false, load: "low" };
-  });
 }

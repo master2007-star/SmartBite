@@ -59,6 +59,7 @@ export function OrderStoreProvider({ children }) {
   const isVendor = isVendorRole(me?.role);
   const canSwitchStall = Boolean(me?.canSwitchStall);
   const [vendorStallId, setVendorStallIdState] = useState(() => resolveInitialVendorStall(me));
+  const vendorStallRef = useRef(vendorStallId);
   const [stalls, setStalls] = useState(buildInitialStalls);
   const [orders, setOrders] = useState([]);
   const [settings, setSettings] = useState({});
@@ -68,10 +69,26 @@ export function OrderStoreProvider({ children }) {
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const prevOrdersRef = useRef([]);
   const initialLoadRef = useRef(true);
+  const hasSyncedRef = useRef(false);
+  const refreshInFlightRef = useRef(false);
+  const refreshAgainRef = useRef(false);
+  const refreshAgainLoadingRef = useRef(false);
+  const refreshRef = useRef(null);
+  const requestContextRef = useRef(0);
 
   useEffect(() => {
     if (!canSwitchStall) {
       const assigned = VALID_STALL_IDS.has(me?.assignedStallId) ? me.assignedStallId : VENDOR_STALL_ID;
+      if (assigned !== vendorStallRef.current) {
+        vendorStallRef.current = assigned;
+        requestContextRef.current += 1;
+        hasSyncedRef.current = false;
+        initialLoadRef.current = true;
+        prevOrdersRef.current = [];
+        setLoading(true);
+        setError(null);
+        setLastSyncedAt(null);
+      }
       setVendorStallIdState(assigned);
     }
   }, [canSwitchStall, me?.assignedStallId]);
@@ -79,16 +96,23 @@ export function OrderStoreProvider({ children }) {
   const setVendorStallId = useCallback(
     (nextId) => {
       if (!canSwitchStall || !VALID_STALL_IDS.has(nextId)) return;
+      if (nextId === vendorStallId) return;
       try {
         localStorage.setItem(VENDOR_STALL_STORAGE_KEY, nextId);
       } catch {
         // ignore storage errors
       }
       initialLoadRef.current = true;
+      hasSyncedRef.current = false;
+      requestContextRef.current += 1;
+      vendorStallRef.current = nextId;
       prevOrdersRef.current = [];
+      setLoading(true);
+      setError(null);
+      setLastSyncedAt(null);
       setVendorStallIdState(nextId);
     },
-    [canSwitchStall]
+    [canSwitchStall, vendorStallId]
   );
 
   const authHeaders = useCallback(async () => {
@@ -102,13 +126,27 @@ export function OrderStoreProvider({ children }) {
     };
   }, [me, vendorStallId]);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async ({ showLoading = false } = {}) => {
+    if (refreshInFlightRef.current) {
+      // Keep at most one trailing refresh so slow responses cannot pile up or
+      // resolve out of order when the four-second poll overlaps a mutation.
+      refreshAgainRef.current = true;
+      refreshAgainLoadingRef.current = refreshAgainLoadingRef.current || showLoading;
+      return;
+    }
+
+    if (showLoading && !hasSyncedRef.current) setLoading(true);
+    const requestContext = requestContextRef.current;
+    const requestStallId = vendorStallId;
+    refreshInFlightRef.current = true;
     try {
       const headers = await authHeaders();
       const [catData, ordersData] = await Promise.all([
         smartbiteApi.getCatalog(headers),
         isVendor ? smartbiteApi.vendorOrders(vendorStallId, headers) : smartbiteApi.listOrders({}, headers),
       ]);
+
+      if (requestContext !== requestContextRef.current || requestStallId !== vendorStallRef.current) return;
 
       const nextStalls = (catData?.stalls || []).map(mergeStall);
       const nextSettings = {};
@@ -124,6 +162,7 @@ export function OrderStoreProvider({ children }) {
         }
       }
       initialLoadRef.current = false;
+      hasSyncedRef.current = true;
       prevOrdersRef.current = nextOrders;
 
       setStalls(nextStalls);
@@ -132,11 +171,25 @@ export function OrderStoreProvider({ children }) {
       setError(null);
       setLastSyncedAt(new Date().toISOString());
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to sync with SmartBite API");
+      if (requestContext === requestContextRef.current && requestStallId === vendorStallRef.current) {
+        const detail = err?.response?.data?.detail;
+        setError(typeof detail === "string" ? detail : detail?.message || err?.message || "Failed to sync with SmartBite API");
+      }
     } finally {
-      setLoading(false);
+      refreshInFlightRef.current = false;
+      if (requestContext === requestContextRef.current && requestStallId === vendorStallRef.current) setLoading(false);
+      if (refreshAgainRef.current) {
+        const showNextLoading = refreshAgainLoadingRef.current;
+        refreshAgainRef.current = false;
+        refreshAgainLoadingRef.current = false;
+        queueMicrotask(() => refreshRef.current?.({ showLoading: showNextLoading }));
+      }
     }
   }, [authHeaders, isVendor, vendorStallId]);
+
+  useEffect(() => {
+    refreshRef.current = refresh;
+  }, [refresh]);
 
   useEffect(() => {
     refresh();

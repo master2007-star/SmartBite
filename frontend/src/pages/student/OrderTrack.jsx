@@ -39,7 +39,7 @@ function ReportIssue({ order }) {
     try {
       await dispatch({ type: "REPORT_ISSUE", id: order.id, issueType: type, note: note.trim() });
       setOpen(false);
-      toast("Issue sent to the stall", { description: "You'll get an alert once it's resolved." });
+      toast("Issue sent to the stall", { description: "Resolution appears as an in-app demo update while the app is open. No push alert is sent." });
     } catch {
       toast.error("Could not send issue right now");
     }
