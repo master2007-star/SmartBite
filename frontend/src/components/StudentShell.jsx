@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 export const Logo = ({ to = "/" }) => (
   <Link to={to} className="flex items-center gap-2" data-testid="brand-logo">
-    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-white"><ChefHat className="h-5 w-5" aria-hidden /></span>
+    <span className="flex h-8 w-8 items-center justify-center rounded-2xl bg-brand text-white shadow-[0_8px_18px_-6px_rgb(180_52_3/0.7)]"><ChefHat className="h-5 w-5" aria-hidden /></span>
     <span className="text-lg font-bold tracking-tight">SmartBite</span>
   </Link>
 );
@@ -80,7 +80,7 @@ export default function StudentShell() {
 
   return (
     <div className="min-h-screen pb-20 md:pb-0">
-      <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur-sm">
+      <header className="glass sticky top-0 z-30 border-b">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Logo to="/stalls" />
           <nav className="hidden items-center gap-1 md:flex" aria-label="Student">
@@ -93,7 +93,7 @@ export default function StudentShell() {
                   data-testid={`nav-${t.id}`}
                   className={cn(
                     "relative rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 hover:bg-secondary",
-                    isActive ? "bg-brand-soft text-brand-ink" : "text-muted-foreground"
+                    isActive ? "nm-inset text-brand-ink" : "text-muted-foreground"
                   )}
                 >
                   {t.label}
@@ -132,7 +132,7 @@ export default function StudentShell() {
         </SyncBoundary>
       </main>
       <footer className="mx-auto hidden max-w-6xl px-6 pb-8 md:block"><DemoTag>Payments, QR and notifications are simulated in this demo</DemoTag></footer>
-      <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-white md:hidden" aria-label="Student mobile">
+      <nav className="safe-bottom glass fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 rounded-[2rem] border md:hidden" aria-label="Student mobile">
         {tabs.map((t) => {
           const isActive = activeTab === t.id;
           return (

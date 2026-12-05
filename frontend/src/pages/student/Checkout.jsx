@@ -496,7 +496,7 @@ export default function Checkout() {
           )}
           {paused && <p className="mt-3 text-sm text-bad-fg">This stall paused new orders.</p>}
           <Button
-            className="mt-4 h-12 w-full bg-brand text-base hover:bg-brand/90"
+            className="mt-4 cta-brand h-14 w-full rounded-2xl text-lg hover:bg-brand/90"
             disabled={disablePlace}
             onClick={place}
             data-testid="place-order-button"

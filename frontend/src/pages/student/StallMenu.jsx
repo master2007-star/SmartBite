@@ -14,9 +14,9 @@ import { CrowdMeter, DemoTag, EmptyState, Pill, VegMark, WaitBlock } from "@/com
 import { cn } from "@/lib/utils";
 
 export const Stepper = ({ qty, onChange, max, testId }) => (
-  <div className="inline-flex items-center rounded-md border bg-card" data-testid={testId}>
+  <div className="nm-inset inline-flex items-center rounded-2xl" data-testid={testId}>
     <button className="flex h-9 w-9 items-center justify-center hover:bg-secondary" onClick={() => onChange(qty - 1)} aria-label="Decrease" data-testid={`${testId}-dec`}><Minus className="h-4 w-4" /></button>
-    <span className="w-7 text-center text-sm font-semibold tnum" data-testid={`${testId}-qty`}>{qty}</span>
+    <span className="w-7 text-center text-sm rounded-full bg-[#1c1917] px-3 py-1 font-extrabold text-white tnum" data-testid={`${testId}-qty`}>{qty}</span>
     <button className="flex h-9 w-9 items-center justify-center hover:bg-secondary disabled:opacity-40" disabled={qty >= max} onClick={() => onChange(qty + 1)} aria-label="Increase" data-testid={`${testId}-inc`}><Plus className="h-4 w-4" /></button>
   </div>
 );
@@ -30,14 +30,14 @@ function ItemRow({ stall, item, paused }) {
     cart.setQty(stall.id, item, 1);
   };
   return (
-    <li className="flex items-start gap-4 py-4" data-testid={`menu-item-${item.id}`}>
+    <li className="nm-raised-sm my-3 flex items-start gap-4 rounded-[1.5rem] p-4" data-testid={`menu-item-${item.id}`}>
       <img
         src={imgSrc}
         alt={item.imageAlt || item.name}
         onError={() => {
           if (imgSrc !== "/images/menu/fallback.svg") setImgSrc("/images/menu/fallback.svg");
         }}
-        className={cn("h-20 w-20 shrink-0 rounded-lg border bg-secondary object-cover", item.soldOut && "opacity-60 grayscale")}
+        className={cn("h-28 w-28 shrink-0 rounded-[1.25rem] border bg-secondary object-cover shadow-[5px_5px_12px_rgb(150_118_82/0.3)]", item.soldOut && "opacity-60 grayscale")}
         data-testid={`menu-item-image-${item.id}`}
       />
       <div className="min-w-0 flex-1">
@@ -50,8 +50,8 @@ function ItemRow({ stall, item, paused }) {
         </div>
         <p className="mt-1 text-sm text-muted-foreground">{item.desc}</p>
         <p className="mt-2 flex items-center gap-3 text-sm">
-          <span className="font-semibold tnum">{inr(item.price)}</span>
-          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Timer className="h-3.5 w-3.5" />{item.prepMins} min prep</span>
+          <span className="rounded-full bg-[#1c1917] px-3 py-1 font-extrabold text-white tnum">{inr(item.price)}</span>
+          <span className="nm-inset inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-foreground"><Timer className="h-3.5 w-3.5" />{item.prepMins} min prep</span>
         </p>
       </div>
       <div className="shrink-0 pt-1">
@@ -60,7 +60,7 @@ function ItemRow({ stall, item, paused }) {
         ) : qty ? (
           <Stepper qty={qty} max={item.stock} onChange={(n) => cart.setQty(stall.id, item, n)} testId={`stepper-${item.id}`} />
         ) : (
-          <Button variant="outline" className="h-9 border-brand/40 px-5 font-semibold text-brand hover:bg-brand-soft hover:text-brand-ink" disabled={paused} onClick={add} data-testid={`add-${item.id}`}>Add</Button>
+          <Button variant="outline" className="cta-brand h-11 px-6 text-sm" disabled={paused} onClick={add} data-testid={`add-${item.id}`}>Add</Button>
         )}
       </div>
     </li>
@@ -122,7 +122,7 @@ export default function StallMenu() {
   return (
     <div className="pb-24" data-testid="stall-menu-page">
       <Link to="/stalls" className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground" data-testid="back-to-stalls"><ArrowLeft className="h-4 w-4" /> All stalls</Link>
-      <div className="mb-6 flex flex-col gap-4 rounded-lg border bg-card p-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-6 flex flex-col gap-4 nm-raised rounded-[1.75rem] p-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl" data-testid="stall-name">{stall.name}</h1>
@@ -141,12 +141,12 @@ export default function StallMenu() {
         <div className="flex gap-1 overflow-x-auto" role="tablist">
           {CATS.map((c) => (
             <button key={c} role="tab" aria-selected={cat === c} onClick={() => setCat(c)} data-testid={`menu-cat-${c.toLowerCase()}`}
-              className={cn("rounded-full border px-4 py-1.5 text-sm font-medium transition-colors duration-150", cat === c ? "border-foreground bg-foreground text-white" : "bg-card hover:bg-secondary")}>{c}</button>
+              className={cn("rounded-full px-4 py-2 text-sm font-bold transition-all duration-150 nm-raised-sm", cat === c ? "border-foreground bg-foreground text-white" : "bg-card hover:bg-secondary")}>{c}</button>
           ))}
         </div>
         <div className="flex items-center gap-2"><Switch id="veg" checked={vegOnly} onCheckedChange={setVegOnly} data-testid="veg-only-switch" /><Label htmlFor="veg">Veg only</Label></div>
       </div>
-      <ul className="divide-y rounded-lg border bg-card px-5" data-tour="student-menu">
+      <ul className="rounded-[1.75rem] px-2 py-2" data-tour="student-menu">
         {items.map((m) => <ItemRow key={m.id} stall={stall} item={m} paused={paused} />)}
         {!items.length && <li className="py-10 text-center text-sm text-muted-foreground">No items in this filter.</li>}
       </ul>
@@ -155,7 +155,7 @@ export default function StallMenu() {
           <motion.div initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}
             className="fixed inset-x-0 bottom-16 z-20 px-4 md:bottom-6">
             <button onClick={() => setOpen(true)} data-testid="view-cart-bar"
-              className="mx-auto flex h-14 w-full max-w-xl items-center justify-between rounded-xl bg-foreground px-5 text-white shadow-xl transition-transform duration-150 hover:scale-[1.01]">
+              className="mx-auto flex h-16 w-full max-w-xl items-center justify-between rounded-[1.75rem] bg-[#1c1917] px-6 text-white shadow-[0_18px_35px_-10px_rgb(28_25_23/0.7)] transition-transform duration-150 hover:scale-[1.01]">
               <span className="flex items-center gap-2 text-sm font-medium"><ShoppingBag className="h-5 w-5" /> {cart.count} item{cart.count > 1 ? "s" : ""} · <span className="tnum">{inr(cart.subtotal)}</span></span>
               <span className="text-sm font-semibold">View cart →</span>
             </button>

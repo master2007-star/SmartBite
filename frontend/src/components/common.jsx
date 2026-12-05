@@ -15,7 +15,7 @@ const TONES = {
 };
 
 export const Pill = ({ tone = "neutral", children, className, dot = true, ...rest }) => (
-  <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-current/10 px-2.5 py-0.5 text-xs font-medium shadow-[0_1px_2px_rgb(17_24_39/0.06)]", TONES[tone], className)} {...rest}>
+  <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-current/10 px-2.5 py-0.5 text-xs font-medium shadow-[3px_3px_7px_rgb(150_118_82/0.3),-3px_-3px_7px_rgb(255_255_255/0.9)]", TONES[tone], className)} {...rest}>
     {dot && <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />}
     {children}
   </span>
@@ -84,7 +84,7 @@ export const PageHeader = ({ title, subtitle, action, testId }) => (
 );
 
 export const EmptyState = ({ title, body, action, testId }) => (
-  <div className="flex flex-col items-center rounded-xl border border-dashed border-border bg-card/90 px-6 py-12 text-center shadow-sm" data-testid={testId}>
+  <div className="flex flex-col items-center rounded-3xl nm-inset border-dashed px-6 py-12 text-center" data-testid={testId}>
     <Inbox className="mb-3 h-8 w-8 text-muted-foreground" aria-hidden />
     <p className="font-semibold">{title}</p>
     {body && <p className="mt-1 max-w-sm text-sm text-muted-foreground">{body}</p>}
@@ -94,13 +94,13 @@ export const EmptyState = ({ title, body, action, testId }) => (
 
 export const VegMark = ({ veg }) => (
   <span title={veg ? "Vegetarian" : "Non-vegetarian"} aria-label={veg ? "Vegetarian" : "Non-vegetarian"}
-    className={cn("inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border-[1.5px]", veg ? "border-emerald-700" : "border-red-700")}>
+    className={cn("inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border-[1.5px] bg-white", veg ? "border-emerald-700" : "border-red-700")}>
     <span className={cn("h-2 w-2 rounded-full", veg ? "bg-emerald-700" : "bg-red-700")} />
   </span>
 );
 
 export const Card = ({ className, children, ...rest }) => (
-  <div className={cn("rounded-xl border border-border/80 bg-card shadow-[var(--shadow-card)]", className)} {...rest}>{children}</div>
+  <div className={cn("rounded-3xl border border-white/60 bg-card shadow-[var(--nm-raised)]", className)} {...rest}>{children}</div>
 );
 
 export const SyncBoundary = ({ state, onRetry, children }) => {
@@ -151,7 +151,7 @@ export const FadeIn = ({ children, delay = 0, className }) => (
 );
 
 export const Initials = ({ name, className }) => (
-  <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-sm font-semibold text-brand-ink", className)} aria-hidden>
+  <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl nm-raised-sm text-sm font-bold text-brand-ink", className)} aria-hidden>
     {name.split(" ").map((p) => p[0]).slice(0, 2).join("")}
   </span>
 );
