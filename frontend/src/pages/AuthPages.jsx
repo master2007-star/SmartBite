@@ -8,7 +8,7 @@ export function AuthBrandPanel() {
       className="hidden w-[46%] flex-col justify-between bg-gradient-to-br from-brand to-brand-ink p-10 text-white lg:flex"
       data-testid="auth-brand-panel"
     >
-      <div className="[&_span]:text-white [&_a>span:first-child]:bg-white [&_a>span:first-child]:text-brand">
+      <div className="[&_span]:text-white [&_a>span:first-child]:glass-strong [&_a>span:first-child]:text-brand">
         <Logo />
       </div>
 
@@ -29,7 +29,7 @@ export function AuthBrandPanel() {
             Order between classes, pick a break-safe slot, and collect your meal with a digital pickup token.
           </p>
           <p
-            className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-white/95"
+            className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/20 glass-strong/10 px-3 py-1 text-xs font-medium text-white/95"
             data-testid="auth-token-proof"
           >
             Token A-128 · Counter 03 · Ready in ~9 min

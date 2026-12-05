@@ -63,7 +63,7 @@ export default function VendorShell() {
   const linkCls = ({ isActive }) =>
     cn(
       "flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150",
-      isActive ? "bg-brand-soft text-brand-ink" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+      isActive ? "nm-inset text-brand-ink" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
     );
   const Badge = ({ l }) =>
     l.badge ? (
@@ -74,7 +74,7 @@ export default function VendorShell() {
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[248px_1fr]">
-      <aside className="sticky top-0 hidden h-screen flex-col border-r bg-white px-4 py-5 lg:flex">
+      <aside className="glass sticky top-0 hidden h-screen flex-col border-r px-4 py-5 lg:flex">
         <Logo to="/vendor" />
         <div className="mt-6">
           <StallSelector
@@ -104,7 +104,7 @@ export default function VendorShell() {
         </div>
       </aside>
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur-sm">
+        <header className="glass sticky top-0 z-30 border-b">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-2 lg:hidden">
               <Logo to="/vendor" />

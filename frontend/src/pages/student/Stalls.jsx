@@ -17,7 +17,7 @@ const SORTS = [{ id: "wait", label: "Shortest wait" }, { id: "name", label: "Aâ€
 function ActiveBanner({ order, stall }) {
   return (
     <Link to={`/orders/${order.id}`} data-testid="active-order-banner"
-      className="mb-6 flex items-center justify-between gap-4 rounded-lg border border-brand/30 bg-brand-soft px-4 py-3 transition-colors duration-150 hover:bg-brand-soft/70">
+      className="mb-6 flex items-center justify-between gap-4 glass-strong rounded-[1.75rem] px-5 py-4 transition-colors duration-150 hover:bg-brand-soft/70">
       <div className="flex items-center gap-4">
         <span className="font-token text-2xl font-bold text-brand-ink">{order.token}</span>
         <div>
@@ -34,7 +34,7 @@ function StallCard({ stall, info, i }) {
   const available = stall.menu.filter((m) => !m.soldOut);
   return (
     <FadeIn delay={i * 0.05}>
-      <Card className="flex h-full flex-col p-5 transition-shadow duration-150 hover:shadow-md" data-testid={`stall-card-${stall.id}`}>
+      <Card className="nm-raised flex h-full flex-col rounded-[1.75rem] p-6 transition-transform duration-150 hover:-translate-y-1" data-testid={`stall-card-${stall.id}`}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold leading-tight">{stall.name}</h2>
@@ -96,10 +96,10 @@ export default function Stalls() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search stalls or dishes" className="h-11 pl-9" aria-label="Search stalls or dishes" data-testid="stall-search-input" />
         </div>
-        <div className="flex gap-1 rounded-lg border bg-card p-1" role="group" aria-label="Sort stalls">
+        <div className="nm-inset flex gap-1 rounded-2xl p-1.5" role="group" aria-label="Sort stalls">
           {SORTS.map((s) => (
             <button key={s.id} onClick={() => setSort(s.id)} data-testid={`stall-sort-${s.id}`}
-              className={cn("rounded-md px-3 py-1.5 text-sm font-medium transition-colors duration-150", sort === s.id ? "bg-foreground text-white" : "text-muted-foreground hover:bg-secondary")}>
+              className={cn("rounded-xl px-3 py-2 text-sm font-bold transition-all duration-150", sort === s.id ? "bg-foreground text-white" : "text-muted-foreground hover:bg-secondary")}>
               {s.label}
             </button>
           ))}
