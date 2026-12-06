@@ -10,12 +10,12 @@ const TONES = {
   warn: "bg-warn-bg text-warn-fg",
   ok: "bg-ok-bg text-ok-fg",
   bad: "bg-bad-bg text-bad-fg",
-  neutral: "bg-secondary text-muted-foreground",
+  neutral: "bg-secondary text-foreground",
   brand: "bg-brand-soft text-brand-ink",
 };
 
 export const Pill = ({ tone = "neutral", children, className, dot = true, ...rest }) => (
-  <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-current/10 px-2.5 py-0.5 text-xs font-medium shadow-[3px_3px_7px_rgb(150_118_82/0.3),-3px_-3px_7px_rgb(255_255_255/0.9)]", TONES[tone], className)} {...rest}>
+  <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-current/10 px-2.5 py-0.5 text-xs font-medium shadow-sm", TONES[tone], className)} {...rest}>
     {dot && <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />}
     {children}
   </span>
@@ -100,7 +100,7 @@ export const VegMark = ({ veg }) => (
 );
 
 export const Card = ({ className, children, ...rest }) => (
-  <div className={cn("rounded-3xl border border-white/60 bg-card shadow-[var(--nm-raised)]", className)} {...rest}>{children}</div>
+  <div className={cn("rounded-3xl border border-slate-300/80 bg-card text-card-foreground shadow-[var(--nm-raised)]", className)} {...rest}>{children}</div>
 );
 
 export const SyncBoundary = ({ state, onRetry, children }) => {
