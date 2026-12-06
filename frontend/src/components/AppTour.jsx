@@ -96,19 +96,29 @@ export function AppTour({
     if (typeof MutationObserver !== "undefined" && document.body) {
       mutObs = new MutationObserver(() => {
         if (!scrolled) syncAndScroll();
+        if (scrolled) mutObs?.disconnect();
       });
       mutObs.observe(document.body, { childList: true, subtree: true });
     }
 
-    window.addEventListener("resize", measureTarget);
-    window.addEventListener("scroll", measureTarget, true);
+    let rafId = 0;
+    const scheduleMeasure = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        measureTarget();
+      });
+    };
+    window.addEventListener("resize", scheduleMeasure);
+    window.addEventListener("scroll", scheduleMeasure, true);
 
     return () => {
       retryTimers.forEach(clearTimeout);
       mutObs?.disconnect();
       resizeObs?.disconnect();
-      window.removeEventListener("resize", measureTarget);
-      window.removeEventListener("scroll", measureTarget, true);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", scheduleMeasure);
+      window.removeEventListener("scroll", scheduleMeasure, true);
     };
   }, [open, step, currentPath, measureTarget]);
 
