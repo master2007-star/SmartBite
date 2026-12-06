@@ -10,6 +10,7 @@ import { activeStudentTab, consoleSwitchLabel } from "@/lib/nav";
 import { getTourSteps, isTourCompleted, markTourCompleted } from "@/lib/tour";
 import { AppTour } from "@/components/AppTour";
 import { DemoTag, SyncBoundary } from "@/components/common";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
 
 export const Logo = ({ to = "/" }) => (
@@ -113,6 +114,7 @@ export default function StudentShell() {
               <HelpCircle className="h-3.5 w-3.5" aria-hidden />
               <span className="hidden sm:inline">Tour</span>
             </button>
+            <ThemeToggle />
             {isVendorRole(me.role) && switchLabel && (
               <Link
                 to="/vendor"
