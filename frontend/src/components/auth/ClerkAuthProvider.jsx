@@ -14,10 +14,28 @@ const appearance = {
 
 const BACKEND_URL = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/+$/, "");
 const FALLBACK_PUBLISHABLE_KEY = process.env.REACT_APP_CLERK_PUBLISHABLE_KEY || "";
+const CONFIG_CACHE_KEY = "smartbite:clerk-config";
+
+function readCachedConfig() {
+  try {
+    const raw = localStorage.getItem(CONFIG_CACHE_KEY);
+    if (!raw) return null;
+    const cfg = JSON.parse(raw);
+    return cfg?.enabled && cfg?.publishable_key ? cfg : null;
+  } catch {
+    return null;
+  }
+}
+
+function cacheConfig(cfg) {
+  try {
+    localStorage.setItem(CONFIG_CACHE_KEY, JSON.stringify(cfg));
+  } catch {}
+}
 
 export default function ClerkAuthProvider({ children }) {
   const navigate = useNavigate();
-  const [config, setConfig] = useState(null);
+  const [config, setConfig] = useState(() => readCachedConfig());
   const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
@@ -35,7 +53,9 @@ export default function ClerkAuthProvider({ children }) {
         const cfg = await (await fetch(`${BACKEND_URL}/api/clerk/config`)).json();
         if (cfg.enabled) {
           const proxyUrl = cfg.proxy_url?.startsWith("/") ? `${BACKEND_URL}${cfg.proxy_url}` : cfg.proxy_url;
-          return cancelled || setConfig({ ...cfg, proxy_url: proxyUrl || "" });
+          const nextConfig = { ...cfg, proxy_url: proxyUrl || "" };
+          cacheConfig(nextConfig);
+          return cancelled || setConfig(nextConfig);
         }
       } catch {}
       if (cancelled) return;
@@ -45,7 +65,7 @@ export default function ClerkAuthProvider({ children }) {
         }
         return setUnavailable(true);
       }
-      setTimeout(() => load(attempt + 1), 1500);
+      setTimeout(() => load(attempt + 1), 700);
     };
     load();
     return () => { cancelled = true; };
