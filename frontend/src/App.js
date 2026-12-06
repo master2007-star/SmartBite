@@ -1,5 +1,6 @@
 import "@/App.css";
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { ThemeProvider } from "next-themes";
 import { Show } from "@clerk/react";
 import ClerkAuthProvider from "@/components/auth/ClerkAuthProvider";
 import { Toaster } from "@/components/ui/sonner";
@@ -64,8 +65,9 @@ const Alerts = () => {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <ClerkAuthProvider>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem storageKey="smartbite:theme" disableTransitionOnChange>
+      <BrowserRouter>
+        <ClerkAuthProvider>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/sign-in/*" element={<SignInPage />} />
@@ -95,7 +97,8 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <Toaster position="top-center" richColors={false} />
-      </ClerkAuthProvider>
-    </BrowserRouter>
+        </ClerkAuthProvider>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }

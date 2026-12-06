@@ -37,6 +37,36 @@
         --shadow-card: var(--nm-raised);
         --shadow-elevated: 0 10px 25px -5px rgb(17 24 39 / 0.08), 0 4px 10px -4px rgb(17 24 39 / 0.04);
     }
+    .dark {
+        --background: 222 47% 7%;
+        --foreground: 210 40% 96%;
+        --card: 222 38% 11%;
+        --card-foreground: 210 40% 96%;
+        --popover: 222 38% 11%;
+        --popover-foreground: 210 40% 96%;
+        --primary: 18 97% 46%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 217 33% 17%;
+        --secondary-foreground: 210 40% 96%;
+        --muted: 217 33% 17%;
+        --muted-foreground: 215 25% 78%;
+        --accent: 18 45% 16%;
+        --accent-foreground: 18 100% 88%;
+        --destructive: 0 72% 51%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 217 33% 24%;
+        --input: 217 33% 24%;
+        --ring: 18 97% 55%;
+        --nm-light: 51 65 85;
+        --nm-dark: 2 6 23;
+        --nm-raised: 6px 6px 14px rgb(var(--nm-dark) / 0.55), -6px -6px 14px rgb(var(--nm-light) / 0.28);
+        --nm-raised-sm: 4px 4px 9px rgb(var(--nm-dark) / 0.50), -4px -4px 9px rgb(var(--nm-light) / 0.24);
+        --nm-inset: inset 3px 3px 7px rgb(var(--nm-dark) / 0.55), inset -3px -3px 7px rgb(var(--nm-light) / 0.22);
+        --glass-bg: rgb(15 23 42 / 0.88);
+        --glass-border: rgb(148 163 184 / 0.24);
+        --surface-subtle: 222 38% 11%;
+        --shadow-elevated: 0 10px 25px -5px rgb(0 0 0 / 0.45), 0 4px 10px -4px rgb(0 0 0 / 0.35);
+    }
 }
 
 @layer base {
@@ -54,6 +84,9 @@
         min-height: 100vh;
         font-family: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
         font-feature-settings: "tnum" 1;
+    }
+    .dark body {
+        background-image: radial-gradient(60rem 40rem at 8% -10%, rgb(180 52 3 / 0.22), transparent 60%), radial-gradient(50rem 36rem at 105% 5%, rgb(59 130 246 / 0.14), transparent 60%), radial-gradient(46rem 40rem at 50% 115%, rgb(245 158 11 / 0.10), transparent 60%);
     }
     button, [role="button"], [role="tab"] {
         min-width: 44px;
@@ -90,6 +123,11 @@
     .glass-strong { background: rgb(248 250 252 / 0.97); color: hsl(var(--foreground)); border: 1px solid rgb(100 116 139 / 0.30); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); box-shadow: 0 18px 40px -10px rgb(71 85 105 / 0.30), inset 0 1px 0 #fff; }
     .cta-brand { background: linear-gradient(180deg, #d4480f 0%, #b43403 100%); color: #fff; font-weight: 700; border: 1px solid rgb(124 29 0 / 0.5); box-shadow: 0 10px 22px -6px rgb(180 52 3 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.35); }
     .glass .text-muted-foreground, .glass-strong .text-muted-foreground, .nm-raised .text-muted-foreground, .nm-raised-sm .text-muted-foreground, .nm-inset .text-muted-foreground { color: hsl(215 28% 27%) !important; }
+    .dark .nm-inset { background: hsl(var(--secondary)); border-color: rgb(148 163 184 / 0.20); }
+    .dark .glass-strong { background: rgb(15 23 42 / 0.94); border-color: rgb(148 163 184 / 0.26); box-shadow: 0 18px 40px -10px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.08); }
+    .dark .glass .text-muted-foreground, .dark .glass-strong .text-muted-foreground, .dark .nm-raised .text-muted-foreground, .dark .nm-raised-sm .text-muted-foreground, .dark .nm-inset .text-muted-foreground { color: hsl(215 25% 78%) !important; }
+    .dark .text-brand { color: #ff8a5c; }
+    .dark .text-brand-ink { color: #ffb59d; }
     .font-token {
         font-family: "JetBrains Mono", ui-monospace, monospace;
         letter-spacing: 0.02em;
@@ -108,6 +146,8 @@
     input:not([type="checkbox"]):not([type="radio"]), textarea, select { background: hsl(var(--background)) !important; border: 1px solid rgb(100 116 139 / 0.14) !important; box-shadow: var(--nm-inset); border-radius: 0.9rem; color: hsl(var(--foreground)); }
     button.bg-brand, a.bg-brand, [role="button"].bg-brand { background-image: linear-gradient(180deg, #d9500f 0%, #b43403 100%); color: #fff; font-weight: 700; border: 1px solid rgb(124 29 0 / 0.45); border-radius: 1rem; box-shadow: 0 10px 22px -6px rgb(180 52 3 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.35); }
     header.sticky, aside.sticky { background: var(--glass-bg) !important; border-color: var(--glass-border) !important; -webkit-backdrop-filter: blur(10px) saturate(1.35); backdrop-filter: blur(10px) saturate(1.35); }
+    .dark .bg-card { border-color: rgb(255 255 255 / 0.08); }
+    .dark input:not([type="checkbox"]):not([type="radio"]), .dark textarea, .dark select { border-color: rgb(255 255 255 / 0.12) !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

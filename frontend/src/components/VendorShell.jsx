@@ -7,6 +7,7 @@ import { isVendorRole, useMe } from "@/store/MeContext";
 import { Logo, useNotificationToasts } from "@/components/StudentShell";
 import { AppTour } from "@/components/AppTour";
 import { DemoTag, SyncBoundary } from "@/components/common";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { StallSelector } from "@/components/StallSelector";
 import { IS_DEMO_MODE } from "@/lib/env";
 import { getTourSteps, isTourCompleted, markTourCompleted } from "@/lib/tour";
@@ -124,13 +125,14 @@ export default function VendorShell() {
                 <HelpCircle className="h-3.5 w-3.5" aria-hidden />
                 <span className="hidden sm:inline">Tour</span>
               </button>
+              <ThemeToggle />
               {canSwitchStall && (
                 <select
                   aria-label="Select stall"
                   value={vendorStallId}
                   onChange={(e) => setVendorStallId(e.target.value)}
                   data-testid="vendor-mobile-stall-selector"
-                  className="rounded-md border bg-white px-2 py-1 text-xs font-semibold lg:hidden"
+                  className="rounded-md border bg-card px-2 py-1 text-xs font-semibold text-foreground lg:hidden"
                 >
                   {state.stalls.map((s) => (
                     <option key={s.id} value={s.id}>

@@ -46,40 +46,19 @@ function StallControls({ stallId }) {
   const { state, dispatch } = useOrders();
   const settings = state.settings[stallId] || {};
   const [msg, setMsg] = useState(settings.broadcast || "");
-  const accepting = settings.accepting !== false;
   const set = (patch, t) => { dispatch({ type: "SET_STALL_SETTINGS", stallId, patch }); toast(t); };
   return (
-    <Card className="border-2 border-foreground bg-amber-50/70 p-5 shadow-[4px_4px_0px_0px_#111827]" data-testid="stall-controls" data-tour="vendor-menu">
-      <h2 className="text-base font-bold md:text-lg">Rush-hour controls</h2>
-      <div
-        className={cn(
-          "mt-4 flex items-center gap-3 rounded-xl border-2 border-foreground px-3.5 py-2.5 shadow-[3px_3px_0px_0px_#111827] transition-colors duration-100",
-          accepting ? "bg-emerald-100 text-emerald-950" : "bg-red-100 text-red-950"
-        )}
-        data-testid="menu-accepting-control"
-      >
-        <Switch
-          id="acc"
-          checked={accepting}
-          onCheckedChange={(v) => set({ accepting: v }, v ? "Accepting orders" : "New orders paused")}
-          data-testid="menu-accepting-switch"
-          className="h-7 w-12 border-2 border-foreground transition-colors duration-100 data-[state=checked]:bg-emerald-600 data-[state=unchecked]:bg-red-600"
-          thumbClassName="h-5 w-5 border border-foreground bg-white transition-transform duration-100 data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0.5"
-        />
-        <Label htmlFor="acc" className="cursor-pointer text-sm font-bold">
-          {accepting ? "Accepting new orders" : "New orders paused"}
-        </Label>
+    <Card className="p-5" data-testid="stall-controls" data-tour="vendor-menu">
+      <h2 className="text-base font-semibold md:text-lg">Rush-hour controls</h2>
+      <div className="mt-4 flex items-center gap-2">
+        <Switch id="acc" checked={settings.accepting !== false} onCheckedChange={(v) => set({ accepting: v }, v ? "Accepting orders" : "New orders paused")} data-testid="menu-accepting-switch" />
+        <Label htmlFor="acc">Accept new orders</Label>
       </div>
-      <p className="mt-5 text-sm font-bold">Extra kitchen delay for new orders</p>
+      <p className="mt-5 text-sm font-medium">Extra kitchen delay for new orders</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {[0, 5, 10, 15].map((m) => (
           <button key={m} onClick={() => set({ delayMins: m }, m ? `Wait times +${m} min` : "Delay cleared")} data-testid={`stall-delay-${m}`} aria-pressed={(settings.delayMins || 0) === m}
-            className={cn(
-              "rounded-lg border-2 border-foreground px-3 py-1.5 text-sm font-bold transition-all duration-100",
-              (settings.delayMins || 0) === m
-                ? "bg-amber-300 text-foreground shadow-[2px_2px_0px_0px_#111827]"
-                : "bg-white text-foreground hover:bg-amber-100"
-            )}>
+            className={cn("rounded-md border px-3 py-1.5 text-sm font-medium transition-colors duration-150", (settings.delayMins || 0) === m ? "border-foreground bg-foreground text-background" : "hover:bg-secondary")}>
             {m ? `+${m} min` : "None"}
           </button>
         ))}
