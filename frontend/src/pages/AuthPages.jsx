@@ -54,7 +54,7 @@ const Frame = ({ children }) => (
 
 export const SignInPage = () => (
   <Frame>
-    <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp />
+    <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" transferable={false} />
     <p className="mt-4 text-sm text-muted-foreground">
       New here? <Link className="font-semibold text-brand hover:underline" to="/sign-up">Create account</Link>
     </p>
