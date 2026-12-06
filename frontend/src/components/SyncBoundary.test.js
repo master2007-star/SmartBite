@@ -19,7 +19,7 @@ function render(ui) {
 }
 
 describe("SyncBoundary", () => {
-  test("hides empty page content until the first server snapshot loads", () => {
+  test("keeps page content clickable while the first server snapshot loads", () => {
     const { container, unmount } = render(
       <SyncBoundary state={{ loading: true, error: null, lastSyncedAt: null }}>
         <p>No active orders</p>
@@ -27,7 +27,7 @@ describe("SyncBoundary", () => {
     );
 
     expect(container.querySelector('[data-testid="data-loading"]')).not.toBeNull();
-    expect(container.textContent).not.toContain("No active orders");
+    expect(container.textContent).toContain("No active orders");
     unmount();
   });
 
