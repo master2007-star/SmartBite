@@ -17,22 +17,22 @@
         --secondary: 220 13% 90%;
         --secondary-foreground: 221 39% 11%;
         --muted: 220 13% 90%;
-        --muted-foreground: 215 16% 36%;
+        --muted-foreground: 215 28% 27%;
         --accent: 10 100% 96%;
         --accent-foreground: 15 100% 24%;
         --destructive: 0 74% 42%;
         --destructive-foreground: 0 0% 100%;
-        --border: 220 12% 82%;
-        --input: 220 12% 82%;
+        --border: 220 14% 70%;
+        --input: 220 14% 68%;
         --ring: 18 97% 36%;
         --radius: 1rem;
         --nm-light: 255 255 255;
         --nm-dark: 100 116 139;
         --nm-raised: 6px 6px 14px rgb(var(--nm-dark) / 0.30), -6px -6px 14px rgb(var(--nm-light) / 0.92);
         --nm-raised-sm: 4px 4px 9px rgb(var(--nm-dark) / 0.28), -4px -4px 9px rgb(var(--nm-light) / 0.90);
-        --nm-inset: inset 5px 5px 10px rgb(var(--nm-dark) / 0.34), inset -5px -5px 10px rgb(var(--nm-light) / 0.95);
-        --glass-bg: rgb(248 250 252 / 0.62);
-        --glass-border: rgb(255 255 255 / 0.7);
+        --nm-inset: inset 3px 3px 7px rgb(var(--nm-dark) / 0.22), inset -3px -3px 7px rgb(var(--nm-light) / 0.90);
+        --glass-bg: rgb(248 250 252 / 0.90);
+        --glass-border: rgb(100 116 139 / 0.28);
         --surface-subtle: 30 14% 96%;
         --shadow-card: var(--nm-raised);
         --shadow-elevated: 0 10px 25px -5px rgb(17 24 39 / 0.08), 0 4px 10px -4px rgb(17 24 39 / 0.04);
@@ -82,13 +82,14 @@
 }
 
 @layer utilities {
-    .nm-raised { background: hsl(var(--card)); border: 1px solid rgb(255 255 255 / 0.6); border-radius: 1.5rem; box-shadow: var(--nm-raised); }
-    .nm-raised-sm { background: hsl(var(--card)); border: 1px solid rgb(255 255 255 / 0.55); border-radius: 1rem; box-shadow: var(--nm-raised-sm); }
-    .nm-inset { background: hsl(var(--background)); border: 1px solid rgb(100 116 139 / 0.12); border-radius: 1rem; box-shadow: var(--nm-inset); }
+    .nm-raised { background: hsl(var(--card)); color: hsl(var(--foreground)); border: 1px solid rgb(100 116 139 / 0.22); border-radius: 1.5rem; box-shadow: var(--nm-raised); }
+    .nm-raised-sm { background: hsl(var(--card)); color: hsl(var(--foreground)); border: 1px solid rgb(100 116 139 / 0.20); border-radius: 1rem; box-shadow: var(--nm-raised-sm); }
+    .nm-inset { background: hsl(220 16% 96%); color: hsl(var(--foreground)); border: 1px solid rgb(100 116 139 / 0.24); border-radius: 1rem; box-shadow: var(--nm-inset); }
     .nm-press:active { box-shadow: var(--nm-inset); transform: translateY(1px); }
-    .glass { background: var(--glass-bg); border: 1px solid var(--glass-border); -webkit-backdrop-filter: blur(10px) saturate(1.35); backdrop-filter: blur(10px) saturate(1.35); box-shadow: 0 10px 30px -8px rgb(71 85 105 / 0.24), inset 0 1px 0 rgb(255 255 255 / 0.8); }
-    .glass-strong { background: rgb(248 250 252 / 0.84); border: 1px solid rgb(255 255 255 / 0.85); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); box-shadow: 0 18px 40px -10px rgb(71 85 105 / 0.30), inset 0 1px 0 #fff; }
+    .glass { background: var(--glass-bg); color: hsl(var(--foreground)); border: 1px solid var(--glass-border); -webkit-backdrop-filter: blur(10px) saturate(1.35); backdrop-filter: blur(10px) saturate(1.35); box-shadow: 0 10px 30px -8px rgb(71 85 105 / 0.24), inset 0 1px 0 rgb(255 255 255 / 0.8); }
+    .glass-strong { background: rgb(248 250 252 / 0.97); color: hsl(var(--foreground)); border: 1px solid rgb(100 116 139 / 0.30); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); box-shadow: 0 18px 40px -10px rgb(71 85 105 / 0.30), inset 0 1px 0 #fff; }
     .cta-brand { background: linear-gradient(180deg, #d4480f 0%, #b43403 100%); color: #fff; font-weight: 700; border: 1px solid rgb(124 29 0 / 0.5); box-shadow: 0 10px 22px -6px rgb(180 52 3 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.35); }
+    .glass .text-muted-foreground, .glass-strong .text-muted-foreground, .nm-raised .text-muted-foreground, .nm-raised-sm .text-muted-foreground, .nm-inset .text-muted-foreground { color: hsl(215 28% 27%) !important; }
     .font-token {
         font-family: "JetBrains Mono", ui-monospace, monospace;
         letter-spacing: 0.02em;
