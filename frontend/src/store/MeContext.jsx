@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useAuth, useUser } from "@clerk/react";
 import axios from "axios";
 import { IS_DEMO_MODE } from "@/lib/env";
@@ -57,20 +57,24 @@ export function MeProvider({ children }) {
   const name = user?.fullName || me?.name || user?.primaryEmailAddress?.emailAddress?.split("@")[0] || "Student";
   const assignedStallId = me?.stall_id || "ccc";
   const canSwitchStall = me?.role === "admin" || IS_DEMO_MODE;
-  const value = me
-    ? {
-        ...me,
-        userId: me.user_id,
-        name,
-        email: me.email || user?.primaryEmailAddress?.emailAddress,
-        assignedStallId,
-        canSwitchStall,
-        timetable: me.timetable || null,
-        setTimetable,
-        authed,
-        API,
-      }
-    : null;
+  const value = useMemo(
+    () =>
+      me
+        ? {
+            ...me,
+            userId: me.user_id,
+            name,
+            email: me.email || user?.primaryEmailAddress?.emailAddress,
+            assignedStallId,
+            canSwitchStall,
+            timetable: me.timetable || null,
+            setTimetable,
+            authed,
+            API,
+          }
+        : null,
+    [me, name, user?.primaryEmailAddress?.emailAddress, assignedStallId, canSwitchStall, setTimetable, authed]
+  );
 
   if (error) {
     return (

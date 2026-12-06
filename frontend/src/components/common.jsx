@@ -108,11 +108,13 @@ export const SyncBoundary = ({ state, onRetry, children }) => {
 
   if (!hasServerSnapshot && state?.loading) {
     return (
-      <Card className="flex min-h-40 flex-col items-center justify-center gap-3 px-6 py-10 text-center" role="status" aria-live="polite" aria-busy="true" data-testid="data-loading">
-        <span className="h-7 w-7 animate-spin rounded-full border-2 border-brand border-t-transparent motion-reduce:animate-none" aria-hidden />
-        <span className="text-sm font-semibold">Loading SmartBite data…</span>
-        <span className="text-xs text-muted-foreground">Checking menus, orders, and pickup availability.</span>
-      </Card>
+      <>
+        <div className="mb-5 flex items-center gap-3 rounded-xl border border-brand/20 bg-brand-soft/50 px-4 py-3 text-sm text-brand-ink" role="status" aria-live="polite" aria-busy="true" data-testid="data-loading">
+          <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-brand border-t-transparent motion-reduce:animate-none" aria-hidden />
+          <span><strong>Syncing SmartBite…</strong> Menus are ready to browse while live orders refresh.</span>
+        </div>
+        {children}
+      </>
     );
   }
 

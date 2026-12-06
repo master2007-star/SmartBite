@@ -75,6 +75,8 @@ export function OrderStoreProvider({ children }) {
   const refreshAgainLoadingRef = useRef(false);
   const refreshRef = useRef(null);
   const requestContextRef = useRef(0);
+  const lastCatalogJsonRef = useRef("");
+  const lastOrdersJsonRef = useRef("");
 
   useEffect(() => {
     if (!canSwitchStall) {
@@ -161,15 +163,26 @@ export function OrderStoreProvider({ children }) {
           setNotifications((prev) => [...newNotes, ...prev].slice(0, 200));
         }
       }
+      const wasSynced = hasSyncedRef.current;
       initialLoadRef.current = false;
       hasSyncedRef.current = true;
       prevOrdersRef.current = nextOrders;
 
-      setStalls(nextStalls);
-      setSettings(nextSettings);
-      setOrders(nextOrders);
+      const catalogJson = JSON.stringify(nextStalls);
+      const ordersJson = JSON.stringify(nextOrders);
+      const catalogChanged = catalogJson !== lastCatalogJsonRef.current;
+      const ordersChanged = ordersJson !== lastOrdersJsonRef.current;
+      if (catalogChanged) {
+        lastCatalogJsonRef.current = catalogJson;
+        setStalls(nextStalls);
+        setSettings(nextSettings);
+      }
+      if (ordersChanged) {
+        lastOrdersJsonRef.current = ordersJson;
+        setOrders(nextOrders);
+      }
       setError(null);
-      setLastSyncedAt(new Date().toISOString());
+      if (!wasSynced || catalogChanged || ordersChanged) setLastSyncedAt(new Date().toISOString());
     } catch (err) {
       if (requestContext === requestContextRef.current && requestStallId === vendorStallRef.current) {
         const detail = err?.response?.data?.detail;
