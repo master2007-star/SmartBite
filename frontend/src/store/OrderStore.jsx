@@ -77,6 +77,7 @@ export function OrderStoreProvider({ children }) {
   const requestContextRef = useRef(0);
   const lastCatalogJsonRef = useRef("");
   const lastOrdersJsonRef = useRef("");
+  const pendingSettingsRef = useRef({});
 
   useEffect(() => {
     if (!canSwitchStall) {
@@ -150,7 +151,16 @@ export function OrderStoreProvider({ children }) {
 
       if (requestContext !== requestContextRef.current || requestStallId !== vendorStallRef.current) return;
 
-      const nextStalls = (catData?.stalls || []).map(mergeStall);
+      const nextStalls = (catData?.stalls || []).map((raw) => {
+        const merged = mergeStall(raw);
+        const pending = pendingSettingsRef.current[merged.id];
+        if (!pending) return merged;
+        return {
+          ...merged,
+          ...(pending.accepting !== undefined ? { accepting: pending.accepting } : {}),
+          ...(pending.delayMins !== undefined ? { delayMinutes: pending.delayMins } : {}),
+        };
+      });
       const nextSettings = {};
       for (const s of nextStalls) {
         nextSettings[s.id] = { accepting: s.accepting !== false, delayMins: s.delayMinutes || 0 };
@@ -278,16 +288,58 @@ export function OrderStoreProvider({ children }) {
           headers
         );
         return refresh();
-      case "SET_STALL_SETTINGS":
-        await smartbiteApi.vendorUpdateSettings(
-          {
-            stallId: action.stallId || vendorStallId,
-            accepting: action.patch?.accepting,
-            delayMinutes: action.patch?.delayMins,
-          },
-          headers
-        );
-        return refresh();
+      case "SET_STALL_SETTINGS": {
+        const targetStallId = action.stallId || vendorStallId;
+        const patch = {};
+        if (action.patch?.accepting !== undefined) patch.accepting = action.patch.accepting;
+        if (action.patch?.delayMins !== undefined) patch.delayMins = action.patch.delayMins;
+
+        const prevPending = pendingSettingsRef.current[targetStallId] || {};
+        const seq = (prevPending.seq || 0) + 1;
+        if (Object.keys(patch).length) {
+          pendingSettingsRef.current[targetStallId] = { ...prevPending, ...patch, seq };
+          setSettings((prev) => ({
+            ...prev,
+            [targetStallId]: { ...(prev[targetStallId] || {}), ...patch },
+          }));
+          setStalls((prev) =>
+            prev.map((s) =>
+              s.id === targetStallId
+                ? {
+                    ...s,
+                    ...(patch.accepting !== undefined ? { accepting: patch.accepting } : {}),
+                    ...(patch.delayMins !== undefined ? { delayMinutes: patch.delayMins } : {}),
+                  }
+                : s
+            )
+          );
+        }
+
+        try {
+          await smartbiteApi.vendorUpdateSettings(
+            {
+              stallId: targetStallId,
+              accepting: action.patch?.accepting,
+              delayMinutes: action.patch?.delayMins,
+            },
+            headers
+          );
+          if (pendingSettingsRef.current[targetStallId]?.seq === seq) {
+            delete pendingSettingsRef.current[targetStallId];
+          }
+          return refresh();
+        } catch (err) {
+          if (pendingSettingsRef.current[targetStallId]?.seq === seq) {
+            delete pendingSettingsRef.current[targetStallId];
+          }
+          lastCatalogJsonRef.current = "";
+          const detail = err?.response?.data?.detail;
+          const msg = typeof detail === "string" ? detail : detail?.message || err?.message || "Failed to update stall settings";
+          await refresh();
+          setError(msg);
+          return null;
+        }
+      }
       case "REPORT_ISSUE":
         await smartbiteApi.reportIssue(action.id, { type: action.issueType, note: action.note }, headers);
         return refresh();

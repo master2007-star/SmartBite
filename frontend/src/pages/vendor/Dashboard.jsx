@@ -8,17 +8,33 @@ import { inr, waitInfo } from "@/lib/format";
 import { sortByPickupTime } from "@/lib/orders";
 import { todayStats } from "@/lib/reports";
 import { Card, CrowdMeter, PageHeader, WaitBlock } from "@/components/common";
+import { cn } from "@/lib/utils";
 import { NotificationList } from "@/pages/student/Notifications";
 import { IncomingActions } from "@/pages/vendor/Incoming";
 import { RejectDialog, Ticket } from "@/pages/vendor/Tickets";
 
+const KPI_COLORS = [
+  "bg-amber-100",
+  "bg-emerald-100",
+  "bg-sky-100",
+  "bg-violet-100",
+  "bg-rose-100",
+];
+
 export const KpiRow = ({ items }) => (
-  <div className="grid grid-cols-2 divide-x divide-y rounded-lg border bg-card sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0" data-testid="kpi-row" data-tour="vendor-dashboard">
-    {items.map((k) => (
-      <div key={k.label} className="px-4 py-4" data-testid={`kpi-${k.id}`}>
-        <p className="text-xs text-muted-foreground">{k.label}</p>
-        <p className="mt-1 text-2xl font-semibold tnum">{k.value}</p>
-        {k.hint && <p className="text-xs text-muted-foreground">{k.hint}</p>}
+  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" data-testid="kpi-row" data-tour="vendor-dashboard">
+    {items.map((k, idx) => (
+      <div
+        key={k.label}
+        className={cn(
+          "rounded-xl border-2 border-foreground px-4 py-4 shadow-[4px_4px_0px_0px_#111827]",
+          KPI_COLORS[idx % KPI_COLORS.length]
+        )}
+        data-testid={`kpi-${k.id}`}
+      >
+        <p className="text-xs font-semibold text-foreground/80">{k.label}</p>
+        <p className="mt-1 text-2xl font-bold tnum text-foreground">{k.value}</p>
+        {k.hint && <p className="mt-0.5 text-xs font-medium text-foreground/75">{k.hint}</p>}
       </div>
     ))}
   </div>
@@ -55,9 +71,24 @@ export default function Dashboard() {
                 ))}
               </select>
             )}
-            <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
-              <Switch id="accepting" checked={accepting} onCheckedChange={(v) => dispatch({ type: "SET_STALL_SETTINGS", stallId: vendorStallId, patch: { accepting: v } })} data-testid="accepting-orders-switch" />
-              <Label htmlFor="accepting" className="text-sm">{accepting ? "Accepting orders" : "Paused"}</Label>
+            <div
+              className={cn(
+                "flex items-center gap-3 rounded-xl border-2 border-foreground px-3.5 py-2 shadow-[3px_3px_0px_0px_#111827] transition-colors duration-100",
+                accepting ? "bg-emerald-100 text-emerald-950" : "bg-red-100 text-red-950"
+              )}
+              data-testid="accepting-orders-control"
+            >
+              <Switch
+                id="accepting"
+                checked={accepting}
+                onCheckedChange={(v) => dispatch({ type: "SET_STALL_SETTINGS", stallId: vendorStallId, patch: { accepting: v } })}
+                data-testid="accepting-orders-switch"
+                className="h-7 w-12 border-2 border-foreground transition-colors duration-100 data-[state=checked]:bg-emerald-600 data-[state=unchecked]:bg-red-600"
+                thumbClassName="h-5 w-5 border border-foreground bg-white transition-transform duration-100 data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0.5"
+              />
+              <Label htmlFor="accepting" className="cursor-pointer text-sm font-bold">
+                {accepting ? "Accepting orders" : "Paused"}
+              </Label>
             </div>
           </div>
         } />
