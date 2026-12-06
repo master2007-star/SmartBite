@@ -97,6 +97,14 @@ describe("Onboarding tour steps & per-user persistence", () => {
     expect(isTourCompleted("user_1", "student", storage)).toBe(false);
   });
 
+
+  test("SignIn does not transfer missing accounts into bot-protected sign-up", () => {
+    const authPath = path.join(__dirname, "..", "pages", "AuthPages.jsx");
+    const auth = fs.readFileSync(authPath, "utf8");
+    expect(auth).not.toContain("withSignUp");
+    expect(auth).toContain("transferable={false}");
+  });
+
   test("AuthPages replaces oversized A-128 visual with local hero-dosa image", () => {
     const authPath = path.join(__dirname, "..", "pages", "AuthPages.jsx");
     const src = fs.readFileSync(authPath, "utf8");
