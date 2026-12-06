@@ -7,14 +7,21 @@ import { Button } from "@/components/ui/button";
 import { useOrders } from "@/store/OrderStore";
 import { sortByPickupTime } from "@/lib/orders";
 import { PageHeader, Pill } from "@/components/common";
-import { DelayPopover, Ticket } from "@/pages/vendor/Tickets";
+import { DelayPopover, RejectDialog, Ticket } from "@/pages/vendor/Tickets";
+import { IncomingActions } from "@/pages/vendor/Incoming";
 import { cn } from "@/lib/utils";
 
-function Column({ title, hint, orders, render, testId }) {
+const isFresh = (o) => {
+  const t = new Date(o.createdAt).getTime();
+  return Number.isFinite(t) && Date.now() - t < 90000;
+};
+
+function Column({ title, hint, orders, render, testId, accent }) {
   return (
     <section className="min-w-0 rounded-lg bg-secondary/60 p-3" data-testid={testId}>
       <div className="mb-3 flex items-baseline justify-between px-1">
-        <h2 className="text-base font-semibold">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
+          <span className={cn("h-2.5 w-2.5 rounded-full", accent)} aria-hidden />
           {title} <span className="tnum text-muted-foreground">{orders.length}</span>
         </h2>
         <span className="text-xs text-muted-foreground">{hint}</span>
@@ -29,6 +36,8 @@ function Column({ title, hint, orders, render, testId }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97 }}
               transition={{ duration: 0.2 }}
+              className={cn(o.status === "received" && isFresh(o) && "rounded-xl ring-2 ring-amber-400/70 ring-offset-2 ring-offset-secondary")}
+              data-testid={o.status === "received" && isFresh(o) ? `fresh-order-${o.token}` : undefined}
             >
               {render(o)}
             </motion.div>
@@ -46,7 +55,8 @@ function Column({ title, hint, orders, render, testId }) {
 
 export default function Kitchen() {
   const { state, dispatch, vendorStallId } = useOrders();
-  const [groupBySlot, setGroupBySlot] = useState(true);
+  const [groupBySlot, setGroupBySlot] = useState(false);
+  const [rejecting, setRejecting] = useState(null);
   const mine = state.orders.filter((o) => o.stallId === vendorStallId);
 
   const by = (s) => sortByPickupTime(mine.filter((o) => o.status === s));
@@ -115,9 +125,17 @@ export default function Kitchen() {
     <div data-testid="kitchen-page" data-tour="vendor-kitchen">
       <PageHeader
         title="Kitchen queue"
-        subtitle="Grouped by pickup slot and sorted by due time."
+        subtitle="Live pipeline: Received → Accepted → Preparing → Ready. Fresh orders glow for 90 seconds."
         action={
           <div className="flex rounded-lg border bg-card p-1 text-xs font-medium" role="group" aria-label="Queue grouping">
+            <button
+              type="button"
+              onClick={() => setGroupBySlot(false)}
+              data-testid="kitchen-view-stage"
+              className={cn("rounded-md px-3 py-1.5 transition-colors", !groupBySlot ? "bg-foreground text-white" : "text-muted-foreground hover:bg-secondary")}
+            >
+              Pipeline
+            </button>
             <button
               type="button"
               onClick={() => setGroupBySlot(true)}
@@ -125,14 +143,6 @@ export default function Kitchen() {
               className={cn("rounded-md px-3 py-1.5 transition-colors", groupBySlot ? "bg-foreground text-white" : "text-muted-foreground hover:bg-secondary")}
             >
               By pickup slot
-            </button>
-            <button
-              type="button"
-              onClick={() => setGroupBySlot(false)}
-              data-testid="kitchen-view-stage"
-              className={cn("rounded-md px-3 py-1.5 transition-colors", !groupBySlot ? "bg-foreground text-white" : "text-muted-foreground hover:bg-secondary")}
-            >
-              By stage
             </button>
           </div>
         }
@@ -166,10 +176,11 @@ export default function Kitchen() {
           )}
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-3">
-          <Column title="To start" hint="Accepted" orders={by("accepted")} testId="column-accepted" render={(o) => <Ticket order={o}>{renderOrderActions(o)}</Ticket>} />
-          <Column title="Preparing" hint="On the stove" orders={by("preparing")} testId="column-preparing" render={(o) => <Ticket order={o}>{renderOrderActions(o)}</Ticket>} />
-          <Column title="Ready for pickup" hint="Waiting for student" orders={by("ready")} testId="column-ready" render={(o) => <Ticket order={o} compact>{renderOrderActions(o)}</Ticket>} />
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4" data-testid="kitchen-pipeline">
+          <Column title="Received" hint="New orders" accent="bg-amber-500" orders={by("received")} testId="column-received" render={(o) => <Ticket order={o}><IncomingActions order={o} onReject={setRejecting} /></Ticket>} />
+          <Column title="Accepted" hint="To start" accent="bg-sky-500" orders={by("accepted")} testId="column-accepted" render={(o) => <Ticket order={o}>{renderOrderActions(o)}</Ticket>} />
+          <Column title="Preparing" hint="On the stove" accent="bg-orange-500" orders={by("preparing")} testId="column-preparing" render={(o) => <Ticket order={o}>{renderOrderActions(o)}</Ticket>} />
+          <Column title="Ready" hint="Waiting for student" accent="bg-emerald-500" orders={by("ready")} testId="column-ready" render={(o) => <Ticket order={o} compact>{renderOrderActions(o)}</Ticket>} />
         </div>
       )}
 
@@ -185,6 +196,7 @@ export default function Kitchen() {
           </div>
         </section>
       )}
+      {rejecting && <RejectDialog order={rejecting} open onOpenChange={(o) => !o && setRejecting(null)} />}
     </div>
   );
 }
